@@ -2524,6 +2524,179 @@
         font-size: 12px;
       }
     }
+    body:not(.embed-mode) {
+      background: #f5f7fb;
+    }
+
+    body:not(.embed-mode)::before {
+      display: none;
+    }
+
+    body:not(.embed-mode) .app {
+      max-width: 1360px !important;
+      animation: none;
+    }
+
+    body:not(.embed-mode) .topbar {
+      align-items: center;
+      margin: 0 0 24px;
+      padding: 0 0 16px;
+      border-bottom: 1px solid #dbe3ef;
+      border-radius: 0;
+      background: #f5f7fb;
+      backdrop-filter: none;
+      animation: none;
+    }
+
+    body:not(.embed-mode) .topbar :is(.menu-button, .account-button) {
+      background: #fff;
+      border: 1px solid #dbe3ef;
+      color: #15233a;
+      border-radius: 10px;
+      box-shadow: none;
+    }
+
+    body:not(.embed-mode) .brand h1 {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    body:not(.embed-mode) .brand-logo {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 11px;
+      box-shadow: none;
+    }
+
+    body:not(.embed-mode) .brand-copy span {
+      display: none;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+      align-items: center;
+      gap: clamp(24px, 5vw, 76px);
+      margin-bottom: 22px;
+      padding: clamp(28px, 5vw, 72px);
+      border-radius: 22px;
+      background: #101e36;
+      color: #f8fbff;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) .search-panel {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      animation: none;
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) .search-grid {
+      grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) .search-grid:has(.search-detail-field[hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) .status:empty {
+      display: none;
+    }
+
+    .home-copy {
+      display: none;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) .home-copy {
+      display: block;
+      margin-bottom: 26px;
+    }
+
+    .home-copy h2 {
+      margin: 0;
+      font-size: clamp(30px, 3.6vw, 54px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.045em;
+      word-break: keep-all;
+    }
+
+    .home-copy p {
+      margin: 14px 0 0;
+      color: #bdcce2;
+      font-size: clamp(14px, 1.45vw, 17px);
+      word-break: keep-all;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) :is(label, .status) {
+      color: #edf4ff;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) .status.error {
+      color: #ffbcb6;
+    }
+
+    .home-entry:has(#introSteps:not([hidden])) #address {
+      min-height: 52px;
+      background: #fff !important;
+    }
+
+    body:not(.embed-mode) #searchBtn {
+      padding-inline: 22px;
+      background: #2857d9;
+      border-color: #2857d9;
+      color: #fff;
+      box-shadow: none;
+    }
+
+    body:not(.embed-mode) #searchBtn:hover:not(:disabled) {
+      background: #2149b9;
+    }
+
+    .quote-example {
+      padding: clamp(20px, 3vw, 36px);
+      border: 1px solid #d9e3f4;
+      border-radius: 16px;
+      background: #fff;
+      color: #15233a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quote-example-head, .quote-example-total, .quote-example dl div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .quote-example-head strong { font-size: 21px; }
+    .quote-example-head span { color: #52637d; font-size: 12px; }
+    .quote-example dl { margin: 18px 0; }
+    .quote-example dl div { padding: 9px 0; border-top: 1px solid #e8edf5; }
+    .quote-example dt { color: #52637d; }
+    .quote-example dd { margin: 0; font-weight: 650; text-align: right; }
+    .quote-example-total { padding: 12px; background: #edf3ff; border-radius: 8px; }
+    .quote-example-total strong { color: #244fc6; font-size: clamp(17px, 2vw, 24px); white-space: nowrap; }
+
+    @media (max-width: 880px) {
+      .home-entry:has(#introSteps:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .home-entry:has(#introSteps:not([hidden])) { padding: 24px 18px; border-radius: 16px; }
+      .home-entry:has(#introSteps:not([hidden])) .search-grid { grid-template-columns: minmax(0, 1fr); }
+      body:not(.embed-mode) .brand h1 { font-size: 20px; }
+    }
   </style>
 </head>
 <body>
@@ -2583,7 +2756,12 @@
       </div>
     </header>
 
+    <div class="home-entry">
     <form class="search-panel" id="form">
+      <div class="home-copy">
+        <h2>주소로 건물 면적을 확인하세요</h2>
+        <p>건축물대장으로 층·호실별 면적을 ㎡와 평으로 확인하세요. 청소 견적이 필요하면 조회한 면적으로 바로 계산할 수 있습니다.</p>
+      </div>
       <div class="search-grid">
         <label class="search-address-field">
           주소
@@ -2602,31 +2780,23 @@
       </div>
       <div class="actions">
         <div class="button-row">
-          <button id="searchBtn" type="submit">조회</button>
+          <button id="searchBtn" type="submit">면적 조회</button>
           <button class="secondary search-detail-action" id="floorBtn" type="button">층 목록</button>
           <button class="secondary search-detail-action" id="resetBtn" type="button">초기화</button>
         </div>
-        <div class="status" id="status"></div>
+        <div class="status" id="status" role="status"></div>
       </div>
     </form>
 
-    <section class="intro-steps" id="introSteps" aria-label="견적노트 사용 순서">
-      <div class="intro-step"><span>1단계</span><strong>주소만 입력해 건물 정보를 조회합니다.</strong></div>
-      <div class="intro-step"><span>2단계</span><strong>층과 호를 고르면 평수가 자동 정리됩니다.</strong></div>
-      <div class="intro-step"><span>3단계</span><strong>견적을 확인하고 필요하면 저장·상담으로 이어갑니다.</strong></div>
+    <section class="quote-example" id="introSteps" aria-labelledby="areaExampleTitle">
+      <div class="quote-example-head"><strong id="areaExampleTitle">면적 조회 예시</strong></div>
+      <dl>
+        <div><dt>층</dt><dd>지상 7층</dd></div>
+        <div><dt>호실</dt><dd>701호</dd></div>
+      </dl>
+      <div class="quote-example-total"><span>전용면적</span><strong>40.42㎡ / 12.23평</strong></div>
     </section>
-
-    <section class="home-news-panel" id="homeNewsPanel" aria-label="오늘의 청소뉴스" hidden>
-      <div class="home-news-head">
-        <div>
-          <h2>오늘의 청소뉴스</h2>
-          <p>청소업계와 소상공인 지원 소식을 짧게 확인해보세요.</p>
-        </div>
-        <button class="secondary" id="homeNewsMoreBtn" type="button">더 보기</button>
-      </div>
-      <div class="home-news-list" id="homeNewsList"></div>
-    </section>
-    <div class="top-ad-slot" id="topAdSlot" aria-label="광고" hidden></div>
+    </div>
 
     <div class="workspace no-results" id="workspace">
       <main class="results" id="results"></main>
@@ -2966,6 +3136,17 @@
       </aside>
     </div>
 
+    <div class="top-ad-slot" id="topAdSlot" aria-label="광고" hidden></div>
+    <section class="home-news-panel" id="homeNewsPanel" aria-label="오늘의 청소뉴스" hidden>
+      <div class="home-news-head">
+        <div>
+          <h2>오늘의 청소뉴스</h2>
+          <p>청소업계와 소상공인 지원 소식을 짧게 확인해보세요.</p>
+        </div>
+        <button class="secondary" id="homeNewsMoreBtn" type="button">더 보기</button>
+      </div>
+      <div class="home-news-list" id="homeNewsList"></div>
+    </section>
     <footer class="site-footer">
       <div class="footer-links">
         <strong>견적노트</strong>
@@ -4215,10 +4396,10 @@
       function renderAreaConfirmedNudge() {
         var message = isEmbedMode
           ? "청소 견적의 면적 칸에 자동 입력되었습니다. 필요한 조건을 확인한 뒤 견적 계산을 눌러보세요."
-          : "청소 견적의 면적 칸에 자동 입력되었습니다. 견적을 계산하거나 이 주소로 현장요청을 등록할 수 있습니다.";
+          : "청소 견적이 필요하면 조회한 면적으로 계산할 수 있습니다.";
         var actions = isEmbedMode ? "" : [
           '<div class="estimate-nudge-actions">',
-          '<button class="chip" type="button" data-flow-action="estimate">견적 계산으로 이동</button>',
+          '<button class="chip" type="button" data-flow-action="estimate">이 면적으로 청소 견적 계산</button>',
           '<button class="chip" type="button" data-flow-action="request">현장요청 등록으로 이동</button>',
           '</div>'
         ].join("");
