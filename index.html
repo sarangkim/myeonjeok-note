@@ -2525,6 +2525,12 @@
       }
     }
     body:not(.embed-mode) {
+      --home-navy: #101e36;
+      --menu-navy: #172843;
+      --menu-hover: #243958;
+      --home-accent: #2857d9;
+      --home-accent-hover: #2149b9;
+      --menu-text: #edf4ff;
       background: #f5f7fb;
     }
 
@@ -2548,12 +2554,30 @@
       animation: none;
     }
 
-    body:not(.embed-mode) .topbar :is(.menu-button, .account-button) {
-      background: #fff;
-      border: 1px solid #dbe3ef;
-      color: #15233a;
+    body:not(.embed-mode) .topbar :is(.menu-button, .account-button, .install-button) {
+      background: var(--menu-navy);
+      border: 1px solid var(--menu-navy);
+      color: var(--menu-text);
       border-radius: 10px;
       box-shadow: none;
+    }
+
+    body:not(.embed-mode) .topbar :is(.menu-button, .account-button, .install-button):hover,
+    body:not(.embed-mode) .topbar [aria-expanded="true"]:is(.menu-button, .account-button) {
+      background: var(--menu-hover);
+      transform: none;
+    }
+
+    body:not(.embed-mode) .account-menu {
+      background: #fff;
+      border-color: #dbe3ef;
+      color: var(--home-navy);
+    }
+
+    body:not(.embed-mode) .account-menu button:not(.secondary) {
+      background: var(--home-accent);
+      border-color: var(--home-accent);
+      color: #fff;
     }
 
     body:not(.embed-mode) .brand h1 {
@@ -2581,7 +2605,7 @@
       margin-bottom: 22px;
       padding: clamp(28px, 5vw, 72px);
       border-radius: 22px;
-      background: #101e36;
+      background: var(--home-navy, #101e36);
       color: #f8fbff;
     }
 
@@ -2651,14 +2675,14 @@
 
     body:not(.embed-mode) #searchBtn {
       padding-inline: 22px;
-      background: #2857d9;
-      border-color: #2857d9;
+      background: var(--home-accent);
+      border-color: var(--home-accent);
       color: #fff;
       box-shadow: none;
     }
 
     body:not(.embed-mode) #searchBtn:hover:not(:disabled) {
-      background: #2149b9;
+      background: var(--home-accent-hover);
     }
 
     .quote-example {
@@ -2670,7 +2694,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .quote-example-head, .quote-example-total, .quote-example dl div {
+    .quote-example-head, .quote-example dl div {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
@@ -2683,8 +2707,8 @@
     .quote-example dl div { padding: 9px 0; border-top: 1px solid #e8edf5; }
     .quote-example dt { color: #52637d; }
     .quote-example dd { margin: 0; font-weight: 650; text-align: right; }
-    .quote-example-total { padding: 12px; background: #edf3ff; border-radius: 8px; }
-    .quote-example-total strong { color: #244fc6; font-size: clamp(17px, 2vw, 24px); white-space: nowrap; }
+    .quote-example-total { display: grid; gap: 4px; padding: 12px; background: #edf3ff; border-radius: 8px; }
+    .quote-example-total strong { color: #244fc6; font-size: clamp(17px, 2vw, 24px); }
 
     @media (max-width: 880px) {
       .home-entry:has(#introSteps:not([hidden])) {
@@ -2696,6 +2720,117 @@
       .home-entry:has(#introSteps:not([hidden])) { padding: 24px 18px; border-radius: 16px; }
       .home-entry:has(#introSteps:not([hidden])) .search-grid { grid-template-columns: minmax(0, 1fr); }
       body:not(.embed-mode) .brand h1 { font-size: 20px; }
+    }
+
+    .app-content {
+      min-width: 0;
+    }
+
+    .desktop-nav:not([hidden]) {
+      position: sticky;
+      top: 76px;
+      max-height: calc(100dvh - 92px);
+      overflow-y: auto;
+      align-self: start;
+    }
+
+    .app-layout:has(.desktop-nav:not([hidden])) {
+      display: grid;
+      grid-template-columns: 184px minmax(0, 1fr);
+      gap: 22px;
+    }
+
+    .desktop-nav .main-nav {
+      margin: 0;
+    }
+
+    .desktop-nav .menu-button {
+      display: none;
+    }
+
+    body:not(.embed-mode) .main-menu {
+      gap: 3px;
+      padding: 9px;
+      border: 1px solid #304462;
+      border-radius: 14px;
+      background: var(--menu-navy);
+      box-shadow: 0 12px 28px rgba(16, 30, 54, 0.15);
+      backdrop-filter: none;
+      max-height: min(68dvh, 580px);
+      overflow-y: auto;
+    }
+
+    .main-menu-group {
+      display: grid;
+      gap: 3px;
+    }
+
+    .main-menu-group + .main-menu-group {
+      border-top: 1px solid #304462;
+      margin-top: 4px;
+      padding-top: 4px;
+    }
+
+    .main-menu-group:not(:has(button:not([hidden]))) {
+      display: none;
+    }
+
+    .main-menu-group-label {
+      padding: 5px 10px 0;
+      color: #b8c9e2;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    body:not(.embed-mode) .main-menu button {
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--menu-text);
+      box-shadow: none;
+    }
+
+    body:not(.embed-mode) .main-menu button:is(:hover, :focus-visible) {
+      transform: none;
+      background: var(--menu-hover);
+    }
+
+    body:not(.embed-mode):has(.workspace.side-open) .main-menu button.active {
+      color: #fff;
+      background: var(--home-accent);
+    }
+
+    body:not(.embed-mode) :is(.main-menu button, .topbar .menu-button, .topbar .account-button):focus-visible {
+      outline: 2px solid #80aaff;
+      outline-offset: 2px;
+    }
+
+    body:not(.embed-mode) .desktop-nav .main-menu {
+      position: static;
+      width: 100%;
+      box-shadow: none;
+      max-height: none;
+    }
+
+    .result-source {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      margin-top: 14px;
+    }
+
+    .result-copy-manual {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .result-copy-manual textarea { width: 100%; }
+
+    .app-layout:has(.desktop-nav:not([hidden])) .workspace {
+      scroll-margin-top: 76px;
     }
   </style>
 </head>
@@ -2712,19 +2847,31 @@
         </div>
       </div>
       <nav class="main-nav" aria-label="&#51452;&#50836; &#47700;&#45684;">
-        <button class="menu-button secondary" id="mainMenuButton" type="button" aria-label="&#47700;&#45684; &#50676;&#44592;" aria-expanded="false">&#9776;</button>
+        <button class="menu-button secondary" id="mainMenuButton" type="button" aria-label="&#47700;&#45684; &#50676;&#44592;" aria-expanded="false" aria-controls="mainMenu">&#9776;</button>
         <div class="main-menu" id="mainMenu" hidden>
-          <button type="button" data-side-view="providerHome" id="providerHomeMenu" hidden>업체홈</button>
-          <button type="button" data-side-view="notes">&#45236; &#47700;&#47784;</button>
-          <button class="active" type="button" data-side-view="estimate">&#44204;&#51201;</button>
-          <button type="button" data-side-view="public">현장요청 찾기</button>
-          <button type="button" data-side-view="mine">내가 올린 요청</button>
-          <button type="button" data-side-view="applied">내가 지원한 요청</button>
-          <button type="button" data-side-view="board">&#44172;&#49884;&#54032;</button>
-          <button type="button" data-side-view="news">청소뉴스</button>
-          <button type="button" data-side-view="adminOps" id="adminOpsMenu" hidden>운영관리</button>
-          <button type="button" data-side-view="adminInquiries" id="adminInquiriesMenu" hidden>상담문의 관리</button>
-          <button type="button" data-side-view="adminProviders" id="adminProvidersMenu" hidden>&#50629;&#52404; &#49849;&#51064;</button>
+          <div class="main-menu-group" role="group" aria-label="조회 및 견적">
+            <button type="button" id="goAreaLookup">면적 조회</button>
+            <button class="active" type="button" data-side-view="estimate">청소 견적</button>
+            <button type="button" data-side-view="notes">내 메모</button>
+            <button type="button" data-side-view="providerHome" id="providerHomeMenu" hidden>업체홈</button>
+          </div>
+          <div class="main-menu-group" role="group" aria-labelledby="fieldMenuLabel">
+            <div class="main-menu-group-label" id="fieldMenuLabel">현장요청</div>
+            <button type="button" data-side-view="public">현장요청 찾기</button>
+            <button type="button" data-side-view="mine">내가 올린 요청</button>
+            <button type="button" data-side-view="applied">내가 지원한 요청</button>
+          </div>
+          <div class="main-menu-group" role="group" aria-labelledby="communityMenuLabel">
+            <div class="main-menu-group-label" id="communityMenuLabel">소식과 커뮤니티</div>
+            <button type="button" data-side-view="board">게시판</button>
+            <button type="button" data-side-view="news">청소뉴스</button>
+          </div>
+          <div class="main-menu-group" role="group" aria-labelledby="adminMenuLabel">
+            <div class="main-menu-group-label" id="adminMenuLabel">관리자</div>
+            <button type="button" data-side-view="adminOps" id="adminOpsMenu" hidden>운영관리</button>
+            <button type="button" data-side-view="adminInquiries" id="adminInquiriesMenu" hidden>상담문의 관리</button>
+            <button type="button" data-side-view="adminProviders" id="adminProvidersMenu" hidden>업체 승인</button>
+          </div>
         </div>
       </nav>
 
@@ -2756,6 +2903,9 @@
       </div>
     </header>
 
+    <div class="app-layout">
+      <div class="desktop-nav" id="desktopNav" hidden></div>
+      <div class="app-content">
     <div class="home-entry">
     <form class="search-panel" id="form">
       <div class="home-copy">
@@ -3159,6 +3309,8 @@
       </div>
       <div>평수 조회 결과와 청소견적은 공공데이터 및 입력값을 바탕으로 한 참고 정보이며, 실제 계약 전 현장 확인이 필요합니다.</div>
     </footer>
+      </div>
+    </div>
   </div>
 
   <div class="policy-modal" id="policyModal" hidden>
@@ -3291,6 +3443,10 @@
       var policyCloseBtn = document.getElementById("policyCloseBtn");
       var mainMenuButton = document.getElementById("mainMenuButton");
       var mainMenu = document.getElementById("mainMenu");
+      var mainNav = mainMenu.closest("nav");
+      var desktopNav = document.getElementById("desktopNav");
+      var mobileNavParent = mainNav.parentElement;
+      var mobileNavNextSibling = mainNav.nextElementSibling;
       var sideTabButtons = document.querySelectorAll("[data-side-view]");
       var providerHomeMenu = document.getElementById("providerHomeMenu");
       var providerHomePanel = document.getElementById("providerHomePanel");
@@ -3419,6 +3575,11 @@
       googleLoginBtn.addEventListener("click", loginWithGoogle);
       logoutBtn.addEventListener("click", logout);
       mainMenuButton.addEventListener("click", toggleMainMenu);
+      document.getElementById("goAreaLookup").addEventListener("click", function () {
+        closeMainMenu();
+        document.getElementById("form").scrollIntoView({ block: "center" });
+        addressInput.focus({ preventScroll: true });
+      });
 
       accountButton.addEventListener("click", toggleAccountMenu);
       topLoginBtn.addEventListener("click", requestLoginLink);
@@ -3495,11 +3656,15 @@
       sideTabButtons.forEach(function (button) {
         button.addEventListener("click", function () {
           selectSideView(button.getAttribute("data-side-view"));
+          if (mainMenu.contains(button) && !desktopNav.hidden) {
+            workspaceEl.scrollIntoView({ block: "start" });
+          }
         });
       });
       new MutationObserver(updateWorkspaceLayout).observe(resultsEl, { childList: true });
 
       initEmbedMode();
+      if (!isEmbedMode) initMainNavigation();
       initAuth();
       if (!isEmbedMode) initAds();
       if (!isEmbedMode) loadHomeNews();
@@ -3546,6 +3711,7 @@
           if (isIncompleteFloorResult(data)) {
             throw new Error("층 면적과 호 목록을 받지 못했습니다. 잠시 후 다시 조회해주세요.");
           }
+          data.lookupAt = Date.now();
           writeAreaCache(cacheKey, data);
           return data;
         } finally {
@@ -3567,6 +3733,7 @@
             sessionStorage.removeItem(key);
             return null;
           }
+          if (data && !data.lookupAt) data.lookupAt = cached.time;
           return data;
         } catch (error) {
           return null;
@@ -3772,6 +3939,7 @@
         hoInput.value = "";
         try {
           var data = hasPrefetch(address) ? buildFloorFromPrefetch(floor) : await requestArea({ address: address, floor: floor });
+          if (!data.lookupAt && state.prefetch) data.lookupAt = state.prefetch.lookupAt;
           renderFloor(data);
           hideIntroSteps();
           hideHomeNews();
@@ -3813,6 +3981,7 @@
           var data = hasPrefetch(address)
             ? (ho ? buildHoFromPrefetch(floor, ho) : buildFloorFromPrefetch(floor))
             : await requestArea({ address: address, floor: floor, ho: ho });
+          if (!data.lookupAt && state.prefetch) data.lookupAt = state.prefetch.lookupAt;
           state.selectedHoNorms = parseHoSelection(ho);
           if (data.mode === "floor") renderFloor(data);
           else if (data.mode === "ho_breakdown" || data.mode === "multi_exposInfo_fallback") renderHoBreakdown(data);
@@ -4195,7 +4364,7 @@
           '<section class="section"><h2 class="section-title">층 정보</h2>',
           renderResultSummary(data),
           renderFloorItems(data.floor_items || []),
-          renderFloorExclusive(data),
+          isEmbedMode ? renderFloorExclusive(data) : "",
           renderAreaConfirmedNudge(),
           '</section>',
           '<section class="section" data-ho-picker-section><h2 class="section-title">호 목록</h2>',
@@ -4206,7 +4375,7 @@
           renderFieldRequestMount()
         ].join("");
         bindHoChips();
-        bindFlowActions();
+        bindFlowActions(data);
         mountFieldCreateBlock(data);
       }
 
@@ -4217,11 +4386,11 @@
           renderAddress(data),
           '<section class="section"><h2 class="section-title">면적 합계 <span>' + esc((data.input && data.input.ho ? data.input.ho : hoInput.value) + "호") + '</span></h2>',
           renderResultSummary(data),
-          renderSum(data.sum || {}),
+          isEmbedMode ? renderSum(data.sum || {}) : "",
           renderAreaConfirmedNudge(),
           data.ho_matched && data.ho_matched.note ? '<div class="note">' + esc(data.ho_matched.note) + '</div>' : '',
           '</section>',
-          '<section class="section"><h2 class="section-title">전유·공용 breakdown</h2>',
+          '<section class="section"><h2 class="section-title">전유·공용 면적 상세</h2>',
           renderBreakdown(data.breakdown || []),
           data.note ? '<div class="note">' + esc(data.note) + '</div>' : '',
           '</section>',
@@ -4229,7 +4398,7 @@
           renderFieldRequestMount()
         ].join("");
         bindHoChips();
-        bindFlowActions();
+        bindFlowActions(data);
         mountFieldCreateBlock(data);
       }
 
@@ -4240,7 +4409,7 @@
           renderAddress(data),
           '<section class="section"><h2 class="section-title">면적 결과 <span>' + esc((data.input && data.input.ho ? data.input.ho : hoInput.value) + "호") + '</span></h2>',
           renderResultSummary(data),
-          renderSum(data.sum || {}),
+          isEmbedMode ? renderSum(data.sum || {}) : "",
           renderAreaConfirmedNudge(),
           data.note ? '<div class="note">' + esc(data.note) + '</div>' : '',
           data.floor_exclusive_note ? '<div class="note">' + esc(data.floor_exclusive_note) + '</div>' : '',
@@ -4249,7 +4418,7 @@
           renderFieldRequestMount()
         ].join("");
         bindHoChips();
-        bindFlowActions();
+        bindFlowActions(data);
         mountFieldCreateBlock(data);
       }
       function renderFieldRequestMount() {
@@ -4286,8 +4455,29 @@
           '<section class="section"><h2 class="section-title">주소</h2><div class="meta-grid">',
           box("도로명", data.road || "-"),
           box("지번", data.jibun || "-"),
-          '</div></section>',
+          '</div>',
+          isEmbedMode ? "" : renderResultSource(data),
+          '</section>',
           renderMapShell(data)
+        ].join("");
+      }
+
+      function lookupDateLabel(data) {
+        if (!data.lookupAt) return "";
+        return new Intl.DateTimeFormat("ko-KR", {
+          timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric"
+        }).format(data.lookupAt);
+      }
+
+      function renderResultSource(data) {
+        var date = lookupDateLabel(data);
+        var canCopy = resultAreaRows(data).length > 0;
+        return [
+          '<div class="result-source">',
+          '<span class="note">면적·층 정보 출처 · 국토교통부 건축물대장' + (date ? ' · 조회일 ' + esc(date) : '') + '</span>',
+          canCopy ? '<button type="button" class="chip" data-copy-area>조회 결과 복사</button><span class="note" data-copy-area-status role="status"></span>' : '',
+          canCopy ? '<label class="result-copy-manual" data-copy-area-manual hidden>복사할 조회 결과<textarea rows="6" readonly></textarea></label>' : '',
+          '</div>'
         ].join("");
       }
 
@@ -4378,7 +4568,40 @@
         ].join("");
       }
 
+      function resultAreaRows(data) {
+        var rows = [];
+        var sum = data.sum || {};
+        function add(label, m2) {
+          var area = Number(m2);
+          if (Number.isFinite(area) && area > 0) {
+            rows.push({ label: label, value: fmt(area) + "㎡ / " + fmt(round2(area / PYEONG_M2)) + "평" });
+          }
+        }
+
+        if (data.mode === "floor") {
+          var floorTotal = (data.floor_items || []).reduce(function (total, item) {
+            return total + (Number(item.area_m2) || 0);
+          }, 0);
+          add("층 면적 항목 합계", floorTotal);
+          add("층 전유면적", data.floor_exclusive_m2);
+        } else if (data.mode === "floorExclusive_fallback") {
+          add("같은 층 전유면적 (호실 자료 없음)", sum.exclusive_m2);
+        } else if (data.mode !== "summary") {
+          add("전유면적", sum.exclusive_m2);
+          add("공용면적", sum.shared_m2);
+          if (sum.exclusive_m2 > 0 && sum.shared_m2 > 0) add("전유·공용 합계", sum.total_m2);
+        }
+        return rows;
+      }
+
       function renderResultSummary(data) {
+        if (!isEmbedMode) {
+          var rows = resultAreaRows(data);
+          if (!rows.length) return "";
+          return '<div class="result-summary" aria-label="조회 면적 요약">' + rows.map(function (row) {
+            return '<div class="result-summary-card"><span>' + esc(row.label) + '</span><strong>' + esc(row.value) + '</strong></div>';
+          }).join("") + '</div>';
+        }
         var sum = data && data.sum ? data.sum : {};
         var exclusive = Number(sum.exclusive_pyeong || data.floor_exclusive_pyeong || 0);
         var shared = Number(sum.shared_pyeong || 0);
@@ -4445,12 +4668,48 @@
         });
       }
 
-      function bindFlowActions() {
+      function bindFlowActions(data) {
+        var copyButton = resultsEl.querySelector("[data-copy-area]");
+        if (copyButton) {
+          var sourcePanel = copyButton.closest(".result-source");
+          copyButton.addEventListener("click", async function () {
+            var status = sourcePanel.querySelector("[data-copy-area-status]");
+            var manual = sourcePanel.querySelector("[data-copy-area-manual]");
+            var content = areaResultText(data);
+            try {
+              await navigator.clipboard.writeText(content);
+              manual.hidden = true;
+              status.textContent = "조회 결과를 복사했습니다.";
+            } catch {
+              manual.hidden = false;
+              var textArea = manual.querySelector("textarea");
+              textArea.value = content;
+              textArea.focus();
+              textArea.select();
+              status.textContent = "선택된 내용을 직접 복사해주세요.";
+            }
+          });
+        }
         resultsEl.querySelectorAll("[data-flow-action]").forEach(function (button) {
           button.addEventListener("click", function () {
             handleFlowAction(button.getAttribute("data-flow-action"));
           });
         });
+      }
+
+      function areaResultText(data) {
+        var input = data.input || {};
+        var floor = parseFloorInput(input.floor);
+        var floorLabel = floor.no ? (floor.gb || (Number(floor.no) < 0 ? "지하" : "지상")) + " " + Math.abs(Number(floor.no)) + "층" : "";
+        var date = lookupDateLabel(data);
+        var context = [
+          "주소: " + (data.road || data.jibun || input.address || "-"),
+          floorLabel ? "층: " + floorLabel : "",
+          input.ho ? (data.mode === "floorExclusive_fallback" ? "요청 호실: " : "호실: ") + input.ho : ""
+        ];
+        var rows = resultAreaRows(data).map(function (row) { return row.label + ": " + row.value; });
+        var matchNote = data.ho_matched && (data.ho_matched.note || data.ho_matched.merged_note);
+        return context.concat(rows, matchNote || "", "출처: 국토교통부 건축물대장", date ? "조회일: " + date : "").filter(Boolean).join("\n");
       }
 
       function handleFlowAction(action) {
@@ -4925,7 +5184,31 @@
         closeAccountMenu();
       }
 
+      function initMainNavigation() {
+        var desktopViewport = window.matchMedia("(min-width: 1120px)");
+        function placeNavigation() {
+          var focused = mainNav.contains(document.activeElement) ? document.activeElement : null;
+          desktopNav.hidden = !desktopViewport.matches;
+          if (desktopViewport.matches) {
+            desktopNav.appendChild(mainNav);
+            mainMenu.hidden = false;
+          } else {
+            mobileNavParent.insertBefore(mainNav, mobileNavNextSibling);
+            closeMainMenu();
+          }
+          if (focused) {
+            var focusTarget = desktopViewport.matches
+              ? (focused === mainMenuButton ? mainMenu.querySelector("button:not([hidden])") : focused)
+              : mainMenuButton;
+            if (focusTarget) focusTarget.focus({ preventScroll: true });
+          }
+        }
+        placeNavigation();
+        desktopViewport.addEventListener("change", placeNavigation);
+      }
+
       function toggleMainMenu() {
+        if (!desktopNav.hidden) return;
         var willOpen = mainMenu.hidden;
         mainMenu.hidden = !willOpen;
         mainMenuButton.setAttribute("aria-expanded", willOpen ? "true" : "false");
@@ -4933,12 +5216,13 @@
       }
 
       function closeMainMenu() {
+        if (!desktopNav.hidden) return;
         mainMenu.hidden = true;
         mainMenuButton.setAttribute("aria-expanded", "false");
       }
 
       function closeMainMenuOnOutsideClick(event) {
-        if (mainMenu.hidden) return;
+        if (!desktopNav.hidden || mainMenu.hidden) return;
         if (mainMenu.contains(event.target) || mainMenuButton.contains(event.target)) return;
         closeMainMenu();
       }
