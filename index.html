@@ -2829,6 +2829,78 @@
 
     .result-copy-manual textarea { width: 100%; }
 
+    .home-workflow {
+      margin: 24px 0;
+      padding: clamp(18px, 3vw, 34px);
+      border: 1px solid #dbe3ef;
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .home-workflow h2 {
+      margin: 0;
+      color: var(--home-navy);
+      font-size: clamp(21px, 2.4vw, 30px);
+      letter-spacing: -0.035em;
+    }
+
+    .home-workflow > p { margin: 6px 0 20px; color: var(--muted); }
+
+    .home-workflow-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 0;
+    }
+
+    .home-workflow-card {
+      margin: 0;
+      overflow: hidden;
+      border: 1px solid #dbe3ef;
+      border-radius: 12px;
+    }
+
+    .home-workflow-card a {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      place-items: center;
+      height: 202px;
+      padding: 12px;
+      background: #f0f4fa;
+    }
+
+    .home-workflow-card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      object-fit: contain;
+    }
+
+    .home-workflow-card img[src="/previews/quote-document.png"] {
+      object-fit: cover;
+      object-position: top;
+      border-radius: 5px;
+    }
+
+    body:not(.embed-mode) .result-summary-card strong {
+      color: var(--home-navy);
+      font-size: clamp(15px, 1.35vw, 20px);
+      word-break: keep-all;
+      overflow-wrap: normal;
+    }
+
+    .home-workflow-card figcaption { padding: 13px 14px 15px; }
+    .home-workflow-card h3 { margin: 0 0 4px; font-size: 16px; }
+    .home-workflow-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .home-workflow > button { margin-top: 16px; }
+
+    body.embed-mode .home-workflow { display: none; }
+
+    @media (max-width: 760px) {
+      .home-workflow-list { grid-template-columns: minmax(0, 1fr); }
+    }
+
     .app-layout:has(.desktop-nav:not([hidden])) .workspace {
       scroll-margin-top: 76px;
     }
@@ -3287,6 +3359,31 @@
     </div>
 
     <div class="top-ad-slot" id="topAdSlot" aria-label="광고" hidden></div>
+    <section class="home-workflow" id="homeWorkflow" aria-labelledby="homeWorkflowTitle">
+      <h2 id="homeWorkflowTitle">면적 확인부터 청소 견적서까지</h2>
+      <p>예시 데이터로 실제 견적노트 화면을 살펴보세요. 이미지를 누르면 크게 볼 수 있습니다.</p>
+      <div class="home-workflow-list">
+        <figure class="home-workflow-card">
+          <a href="/previews/area-result.png" target="_blank" rel="noopener" aria-label="층·호실 면적 조회 화면 확대 (새 탭)">
+            <img src="/previews/area-result.png" loading="lazy" alt="전유면적 40.42㎡와 공용면적 10㎡를 ㎡와 평으로 함께 표시한 결과">
+          </a>
+          <figcaption><h3>층·호실 면적 확인</h3><p>전유면적과 공용면적을 ㎡와 평으로 확인하고 결과를 복사합니다.</p></figcaption>
+        </figure>
+        <figure class="home-workflow-card">
+          <a href="/previews/cleaning-estimate.png" target="_blank" rel="noopener" aria-label="청소 비용 계산 화면 확대 (새 탭)">
+            <img src="/previews/cleaning-estimate.png" loading="lazy" alt="청소 유형과 면적, 방문 횟수 등 계산 기준과 예상 금액 범위">
+          </a>
+          <figcaption><h3>청소 비용 계산</h3><p>조회한 면적에 청소 종류와 방문 횟수를 더해 예상 금액을 확인합니다.</p></figcaption>
+        </figure>
+        <figure class="home-workflow-card">
+          <a href="/previews/quote-document.png" target="_blank" rel="noopener" aria-label="청소 견적서 미리보기 화면 확대 (새 탭)">
+            <img src="/previews/quote-document.png" loading="lazy" alt="현장 주소와 작업 범위, 견적 금액이 들어간 청소 견적서">
+          </a>
+          <figcaption><h3>견적서 미리보기와 PDF 저장</h3><p>승인된 청소업체 계정은 견적서를 작성하고 PDF로 저장할 수 있습니다.</p></figcaption>
+        </figure>
+      </div>
+      <button class="secondary" id="homeWorkflowLookup" type="button">주소로 면적 조회하기</button>
+    </section>
     <section class="home-news-panel" id="homeNewsPanel" aria-label="오늘의 청소뉴스" hidden>
       <div class="home-news-head">
         <div>
@@ -3346,6 +3443,7 @@
       var topAdSlot = document.getElementById("topAdSlot");
       var introSteps = document.getElementById("introSteps");
       var homeNewsPanel = document.getElementById("homeNewsPanel");
+      var homeWorkflow = document.getElementById("homeWorkflow");
       var homeNewsList = document.getElementById("homeNewsList");
       var homeNewsMoreBtn = document.getElementById("homeNewsMoreBtn");
       var workspaceEl = document.getElementById("workspace");
@@ -3575,11 +3673,14 @@
       googleLoginBtn.addEventListener("click", loginWithGoogle);
       logoutBtn.addEventListener("click", logout);
       mainMenuButton.addEventListener("click", toggleMainMenu);
-      document.getElementById("goAreaLookup").addEventListener("click", function () {
+      document.getElementById("goAreaLookup").addEventListener("click", focusAreaLookup);
+      document.getElementById("homeWorkflowLookup").addEventListener("click", focusAreaLookup);
+
+      function focusAreaLookup() {
         closeMainMenu();
         document.getElementById("form").scrollIntoView({ block: "center" });
         addressInput.focus({ preventScroll: true });
-      });
+      }
 
       accountButton.addEventListener("click", toggleAccountMenu);
       topLoginBtn.addEventListener("click", requestLoginLink);
@@ -7082,10 +7183,12 @@
 
       function hideIntroSteps() {
         if (introSteps) introSteps.hidden = true;
+        if (homeWorkflow) homeWorkflow.hidden = true;
       }
 
       function showIntroSteps() {
         if (introSteps) introSteps.hidden = false;
+        if (homeWorkflow) homeWorkflow.hidden = isEmbedMode;
       }
 
       async function loadCleaningNews(force) {
