@@ -3330,7 +3330,7 @@
               <textarea id="estimateNotes" placeholder="&#50696;: &#50648;&#47532;&#48288;&#51060;&#53552; &#50630;&#51020;, &#51452;&#52264; &#50612;&#47140;&#50880;, &#50976;&#47532;&#52285; &#47566;&#51020;, &#51089;&#50629; &#49884;&#44036; &#51228;&#54620; &#46321;"></textarea>
             </label>
             <button id="calculateEstimateBtn" type="button">견적 계산</button>
-            <div class="quote-actions" id="quoteActions">
+            <div class="quote-actions" id="quoteActions" hidden>
               <button class="secondary" id="makeQuoteBtn" type="button">견적서 만들기</button>
               <button class="secondary" id="printQuoteBtn" type="button" hidden>인쇄/PDF 저장</button>
             </div>
@@ -3500,7 +3500,7 @@
         <label>요청 사항 <textarea name="memo" maxlength="1000" rows="3"></textarea></label>
         <div hidden><input name="website" tabindex="-1" autocomplete="off"></div>
         <label class="partner-consent"><input type="checkbox" name="consent" required><span id="partnerConsentText"></span></label>
-        <button type="submit">이 업체에 문의 보내기</button>
+        <button type="submit">문의 보내기</button>
         <p class="note" id="partnerContactStatus" role="status"></p>
       </form>
     </section>
@@ -5675,6 +5675,7 @@
       }
 
       function canCreateQuoteDocument() {
+        if (isPartnerMode) return false;
         var profile = state.profile || {};
         var user = state.authSession && state.authSession.user;
         var email = String(user && user.email || "").trim().toLowerCase();
