@@ -3155,7 +3155,7 @@
             <button class="secondary" type="button" data-provider-home-view="estimate">견적서 만들기</button>
             <button class="secondary" type="button" data-provider-home-view="news">지원금 뉴스</button>
           </div>
-          <button class="secondary" id="loadPartnerInboxBtn" type="button" hidden>홈페이지 상담문의 확인</button>
+          <button class="secondary" id="loadPartnerInboxBtn" type="button" aria-controls="partnerInbox" hidden>문의 새로고침</button>
           <section id="partnerInbox" hidden>
             <h3>홈페이지 상담문의</h3>
             <p class="note" id="partnerInboxStatus" role="status"></p>
@@ -3917,7 +3917,9 @@
         if (!button) return;
         selectSideView(button.getAttribute("data-provider-home-view"));
       });
-      document.getElementById("loadPartnerInboxBtn").addEventListener("click", loadPartnerInbox);
+      document.getElementById("loadPartnerInboxBtn").addEventListener("click", function () {
+        loadPartnerInbox(true);
+      });
       refreshAdminOpsBtn.addEventListener("click", loadAdminDashboard);
       goAdminInquiriesBtn.addEventListener("click", function () { selectSideView("adminInquiries"); });
       goBoardModerationBtn.addEventListener("click", function () {
@@ -4143,7 +4145,7 @@
         document.getElementById("partnerInboxList").replaceChildren();
       }
 
-      async function loadPartnerInbox() {
+      async function loadPartnerInbox(manualRefresh) {
         if (!state.hasPartnerInbox || providerHomePanel.hidden) return;
         var request = ++partnerInboxRequest;
         var panel = document.getElementById("partnerInbox");
@@ -4173,7 +4175,8 @@
               esc(item.phone + " · " + formatDateTime(item.created_at)) + '</span><span>' +
               esc(item.address) + '</span>' + (item.memo ? '<span>' + esc(item.memo) + '</span>' : '') + '</li>';
           }).join("");
-          status.textContent = inquiries.length ? "최근 문의 " + inquiries.length + "건" : "아직 들어온 문의가 없습니다.";
+          var summary = inquiries.length ? "최근 문의 " + inquiries.length + "건" : "아직 들어온 문의가 없습니다.";
+          status.textContent = manualRefresh ? "새로고침 완료 · " + summary : summary;
         } catch (error) {
           if (request === partnerInboxRequest) status.textContent = error.message || "상담문의를 불러오지 못했습니다.";
         } finally {
