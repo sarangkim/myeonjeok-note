@@ -2595,6 +2595,18 @@
       transform: none;
     }
 
+    body:not(.embed-mode) .topbar .account-button.is-signed-in {
+      border: 0;
+      border-radius: 50%;
+      background: #b92160;
+      color: #fff;
+      backdrop-filter: none;
+    }
+
+    body:not(.embed-mode) .topbar .account-button.is-signed-in:has(> img) {
+      background: transparent;
+    }
+
     body:not(.embed-mode) .account-menu {
       background: #fff;
       border-color: #dbe3ef;
@@ -6207,6 +6219,7 @@
       }
 
       function renderAccountButton(initial, avatarUrl, notificationCount) {
+        accountButton.classList.toggle("is-signed-in", !!(state.authSession && state.authSession.user));
         var content = avatarUrl
           ? '<img src="' + escAttr(avatarUrl) + '" alt="">'
           : esc(initial || "?");
