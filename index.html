@@ -709,6 +709,33 @@
       z-index: 1;
     }
 
+    .home-news-thumb img {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+    }
+
+    .home-news-thumb img.is-loaded { opacity: 1; }
+
+    .home-news-thumb:has(img.is-loaded) span {
+      z-index: 2;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(16, 30, 54, 0.88);
+    }
+
+    .news-card .news-story-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .news-story-link .home-news-thumb { flex-shrink: 0; }
+
     .home-news-thumb.support { background: linear-gradient(135deg, #43c7f0, #4b63d8); }
     .home-news-thumb.facility { background: linear-gradient(135deg, #21b9d6, #0c958d); }
     .home-news-thumb.aircon { background: linear-gradient(135deg, #76d8ff, #167bc7); }
@@ -3587,6 +3614,8 @@
       var refreshAdminInquiriesBtn = document.getElementById("refreshAdminInquiriesBtn");
       var adminInquiriesStatus = document.getElementById("adminInquiriesStatus");
       var adminInquiriesList = document.getElementById("adminInquiriesList");
+      var inquiryListRequest = 0;
+      var inquiryUpdates = new Set();
       var defaultAdminEmails = ["77happycleaning@gmail.com", "hangstore77@gmail.com", "onlyghjr@gmail.com", "contact@happycleaning.co.kr"];
 
       var state = {
@@ -7167,25 +7196,53 @@
       }
 
       function renderHomeNews(items) {
-        var selected = (items || []).filter(function (item) {
+        var eligible = (items || []).filter(function (item) {
           return ["industry", "support", "facility", "aircon"].indexOf(item.category) !== -1;
-        }).slice(0, 3);
+        });
+        var selected = eligible.slice(0, 3);
+        if (!selected.some(function (item) { return item.image_url; })) {
+          var withImage = eligible.slice(3).find(function (item) {
+            return item.image_url && Date.now() - Date.parse(item.published_at) <= 7 * 86400000;
+          });
+          if (withImage) selected[2] = withImage;
+        }
         if (!selected.length || isEmbedMode || introSteps.hidden) {
           homeNewsPanel.hidden = true;
           return;
         }
         homeNewsList.innerHTML = selected.map(function (item) {
           var category = item.category || "industry";
-          var label = newsCategoryLabel(category);
           var date = item.published_at ? formatDateTime(item.published_at) : "";
           var meta = [item.source || "뉴스", date].filter(Boolean).join(" | ");
           return '<a class="home-news-card" href="' + escAttr(item.link) + '" target="_blank" rel="noopener noreferrer">' +
-            '<div class="home-news-thumb ' + escAttr(category) + '"><span>' + esc(label) + '</span></div>' +
+            renderNewsThumbnail(item, category) +
             '<div class="home-news-body"><strong class="home-news-title">' + esc(item.title || "제목 없음") + '</strong>' +
             '<span class="home-news-meta">' + esc(meta) + '</span></div>' +
             '</a>';
         }).join("");
+        bindNewsThumbnails(homeNewsList);
         homeNewsPanel.hidden = false;
+      }
+
+      function renderNewsThumbnail(item, category) {
+        var image = /^https:\/\//i.test(item.image_url || "")
+          ? '<img src="' + escAttr(item.image_url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+          : "";
+        return '<div class="home-news-thumb ' + escAttr(category) + '">' +
+          image + '<span>' + esc(newsCategoryLabel(category)) + '</span></div>';
+      }
+
+      function bindNewsThumbnails(container) {
+        container.querySelectorAll(".home-news-thumb img").forEach(function (image) {
+          function show() { image.classList.add("is-loaded"); }
+          function remove() { image.remove(); }
+          image.addEventListener("load", show, { once: true });
+          image.addEventListener("error", remove, { once: true });
+          if (image.complete) {
+            if (image.naturalWidth) show();
+            else remove();
+          }
+        });
       }
 
       function newsCategoryLabel(category) {
@@ -7252,12 +7309,14 @@
           var date = item.published_at ? formatDateTime(item.published_at) : "";
           var meta = [item.source || "뉴스", date].filter(Boolean).join(" | ");
           return '<li class="note-card news-card">' +
-            '<a href="' + escAttr(item.link) + '" target="_blank" rel="noopener noreferrer">' + esc(item.title || "제목 없음") + '</a>' +
+            '<a class="news-story-link" href="' + escAttr(item.link) + '" target="_blank" rel="noopener noreferrer">' +
+              renderNewsThumbnail(item, item.category || "industry") + '<strong>' + esc(item.title || "제목 없음") + '</strong></a>' +
             '<div class="news-meta"><span>' + esc(meta) + '</span></div>' +
             (item.summary ? '<span>' + esc(shortText(item.summary, 120)) + '</span>' : '') +
             (item.keyword ? '<span class="news-keyword">' + esc(item.keyword) + '</span>' : '') +
             '</li>';
         }).join("");
+        bindNewsThumbnails(newsList);
       }
 
       async function loadAdminDashboard() {
@@ -7384,22 +7443,29 @@
         return "없음";
       }
 
-      async function loadAdminInquiries() {
+      async function loadAdminInquiries(successMessage) {
         if (!state.isAdmin) {
           adminInquiriesStatus.textContent = "관리자만 볼 수 있습니다.";
           return;
         }
         var status = adminInquiryStatusFilter.value || "all";
+        var request = ++inquiryListRequest;
         adminInquiriesStatus.textContent = "상담문의를 불러오는 중입니다.";
         adminInquiriesList.innerHTML = "";
         try {
-          var response = await fetch("/api/estimate-inquiries?status=" + encodeURIComponent(status), { headers: authHeaders() });
+          var response = await fetch("/api/estimate-inquiries?status=" + encodeURIComponent(status), {
+            headers: authHeaders(),
+            cache: "no-store"
+          });
           var data = await response.json().catch(function () { return null; });
+          if (request !== inquiryListRequest || !state.isAdmin) return;
           if (!response.ok || !data || data.ok === false) throw new Error((data && data.message) || "상담문의를 불러오지 못했습니다.");
-          renderAdminInquiries(data.inquiries || []);
-          adminInquiriesStatus.textContent = "상담문의를 불러왔습니다.";
+          renderAdminInquiries((data.inquiries || []).filter(function (inquiry) {
+            return status === "all" ? inquiry.status !== "hidden" : inquiry.status === status;
+          }));
+          adminInquiriesStatus.textContent = typeof successMessage === "string" ? successMessage : "상담문의를 불러왔습니다.";
         } catch (error) {
-          adminInquiriesStatus.textContent = error.message;
+          if (request === inquiryListRequest && state.isAdmin) adminInquiriesStatus.textContent = error.message;
         }
       }
 
@@ -7410,6 +7476,7 @@
         }
         adminInquiriesList.innerHTML = inquiries.map(renderAdminInquiryItem).join("");
         adminInquiriesList.querySelectorAll("[data-inquiry-status]").forEach(function (button) {
+          button.disabled = inquiryUpdates.has(button.getAttribute("data-inquiry-id"));
           button.addEventListener("click", function () {
             updateInquiryStatus(button.getAttribute("data-inquiry-id"), button.getAttribute("data-inquiry-status"));
           });
@@ -7508,7 +7575,9 @@
       }
 
       async function updateInquiryStatus(id, status) {
-        if (!id || !status) return;
+        if (!id || !status || inquiryUpdates.has(id)) return;
+        inquiryUpdates.add(id);
+        setInquiryButtonsDisabled(id, true);
         adminInquiriesStatus.textContent = "상담문의 상태를 변경하는 중입니다.";
         try {
           var response = await fetch("/api/estimate-inquiries", {
@@ -7518,12 +7587,23 @@
           });
           var data = await response.json().catch(function () { return null; });
           if (!response.ok || !data || data.ok === false) throw new Error((data && data.message) || "상태를 변경하지 못했습니다.");
-          adminInquiriesStatus.textContent = "상담문의 상태를 변경했습니다.";
-          loadAdminInquiries();
+          if (!data.inquiry || data.inquiry.id !== id || data.inquiry.status !== status) {
+            throw new Error("저장된 상태를 확인하지 못했습니다. 목록을 새로고침해주세요.");
+          }
+          await loadAdminInquiries(status === "hidden" ? "상담문의를 숨겼습니다." : "상담문의 상태를 변경했습니다.");
           if (!adminOpsPanel.hidden) loadAdminDashboard();
         } catch (error) {
           adminInquiriesStatus.textContent = error.message;
+        } finally {
+          inquiryUpdates.delete(id);
+          setInquiryButtonsDisabled(id, false);
         }
+      }
+
+      function setInquiryButtonsDisabled(id, disabled) {
+        adminInquiriesList.querySelectorAll("[data-inquiry-id]").forEach(function (button) {
+          if (button.getAttribute("data-inquiry-id") === id) button.disabled = disabled;
+        });
       }
 
       function inquiryStatusLabel(status) {

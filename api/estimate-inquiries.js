@@ -1,5 +1,6 @@
 const TABLE = "estimate_inquiries";
 const COLUMNS = "id,name,phone,address,estimate_url,source,user_agent,referrer,status,memo,created_at";
+const INQUIRY_STATUSES = ["new", "checking", "done", "hidden"];
 const DEFAULT_ADMIN_EMAILS = [
   "77happycleaning@gmail.com",
   "hangstore77@gmail.com",
@@ -11,6 +12,7 @@ module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Cache-Control", "private, no-store");
 
   if (req.method === "OPTIONS") return res.status(204).end();
   if (!["GET", "POST", "PATCH"].includes(req.method)) {
@@ -31,6 +33,9 @@ module.exports = async (req, res) => {
       }
 
       const status = clamp(req.query.status, 40);
+      if (status && status !== "all" && !INQUIRY_STATUSES.includes(status)) {
+        return res.status(400).json({ ok: false, message: "상담문의 조회 상태가 올바르지 않습니다." });
+      }
       const statusFilter = status && status !== "all"
         ? `&status=eq.${encodeURIComponent(status)}`
         : "&status=neq.hidden";
@@ -47,14 +52,18 @@ module.exports = async (req, res) => {
       const id = clamp(body.id || req.query.id, 40);
       const status = clamp(body.status, 40);
       if (!id) return res.status(400).json({ ok: false, message: "상담문의 ID가 필요합니다." });
-      if (!["new", "checking", "done", "hidden"].includes(status)) {
+      if (!INQUIRY_STATUSES.includes(status)) {
         return res.status(400).json({ ok: false, message: "상태 값이 올바르지 않습니다." });
       }
       const updated = await supabaseRequest(`${TABLE}?id=eq.${encodeURIComponent(id)}&select=${COLUMNS}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
-      return res.status(200).json({ ok: true, inquiry: updated[0] || null });
+      if (!updated[0]) return res.status(404).json({ ok: false, message: "변경할 상담문의를 찾지 못했습니다." });
+      if (updated[0].status !== status) {
+        return res.status(409).json({ ok: false, message: "상담문의 상태가 저장되지 않았습니다. 다시 확인해주세요." });
+      }
+      return res.status(200).json({ ok: true, inquiry: updated[0] });
     }
 
     const body = await readJson(req);
