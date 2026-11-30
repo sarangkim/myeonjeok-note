@@ -3006,7 +3006,61 @@
     .partner-contact form { display: grid; gap: 12px; }
     .partner-contact .partner-consent { display: flex; align-items: start; gap: 8px; }
     .partner-contact .partner-consent input { width: auto; min-height: 0; margin: 4px 0 0; }
-    .partner-embed-code { width: 100%; }
+    .partner-inbox {
+      margin-block: 18px;
+      padding: clamp(14px, 3vw, 24px);
+      border: 1px solid #d8e4f4;
+      border-radius: 20px;
+      background: #f1f6fc;
+      box-shadow: 0 12px 28px rgba(18, 41, 76, .09);
+    }
+    .partner-inbox-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 14px;
+      background: #152741;
+      color: #fff;
+    }
+    .partner-inbox-header h3 { margin: 0; font-size: 19px; }
+    .partner-inbox-header .note { margin: 5px 0 0; color: #d6e4f7; }
+    #partnerInbox .partner-inbox-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 14px;
+      margin: 16px 0 0;
+    }
+    .partner-inbox-list:empty { display: none !important; }
+    #partnerInbox .inquiry-card {
+      min-width: 0;
+      align-content: start;
+      padding: 16px;
+      gap: 12px;
+      border: 1px solid #dce7f5;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 5px 15px rgba(18, 41, 76, .08);
+    }
+    .partner-inquiry-details { display: grid; gap: 10px; margin: 0; }
+    .partner-inquiry-details div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
+    .partner-inquiry-details dt { color: #526783; font-size: 13px; font-weight: 750; }
+    .partner-inquiry-details dd { margin: 0; color: #182c49; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #partnerInbox .partner-estimate-link { background: #244fc6; border-color: #244fc6; color: #fff; text-decoration: none; min-height: 42px; }
+    .partner-install { margin-top: 16px; padding: 14px; border: 1px solid #dce7f5; border-radius: 14px; background: #fff; }
+    .partner-install summary { cursor: pointer; font-weight: 800; color: #152741; }
+    .partner-install ol { display: grid; gap: 6px; padding-inline-start: 21px; color: #435873; font-size: 14px; }
+    .partner-install label { display: grid; gap: 6px; }
+    .partner-embed-code { width: 100%; min-height: 84px; border: 1px solid #cddbeb; border-radius: 8px; background: #f6f9fd; font-family: ui-monospace, monospace; }
+    .partner-install .button-row { margin-top: 10px; }
+    .partner-install .note { margin: 8px 0 0; }
+    @media (max-width: 560px) {
+      .partner-inbox-header > button { width: 100%; }
+      #partnerInbox .partner-inbox-list { grid-template-columns: minmax(0, 1fr); }
+      #partnerInbox .partner-estimate-link { width: 100%; }
+    }
     @media (max-width: 760px) {
       body.partner-mode .search-grid { grid-template-columns: minmax(0, 1fr); }
     }
@@ -3155,17 +3209,32 @@
             <button class="secondary" type="button" data-provider-home-view="estimate">견적서 만들기</button>
             <button class="secondary" type="button" data-provider-home-view="news">지원금 뉴스</button>
           </div>
-          <button class="secondary" id="loadPartnerInboxBtn" type="button" aria-controls="partnerInbox" hidden>문의 새로고침</button>
-          <section id="partnerInbox" hidden>
-            <h3>홈페이지 상담문의</h3>
-            <p class="note" id="partnerInboxStatus" role="status"></p>
-            <div id="partnerInstall" hidden>
-              <p><a id="partnerPublicLink" target="_blank" rel="noopener">고객용 견적 페이지 열기</a></p>
+          <section class="partner-inbox" id="partnerInbox" aria-labelledby="partnerInboxTitle" hidden>
+            <div class="partner-inbox-header">
+              <div>
+                <h3 id="partnerInboxTitle">홈페이지 상담문의</h3>
+                <p class="note" id="partnerInboxStatus" role="status"></p>
+              </div>
+              <button class="secondary" id="loadPartnerInboxBtn" type="button" aria-controls="partnerInboxList">문의 새로고침</button>
+            </div>
+            <ul class="note-list partner-inbox-list" id="partnerInboxList"></ul>
+            <details class="partner-install" id="partnerInstall" hidden>
+              <summary>홈페이지에 견적 양식 삽입하기</summary>
+              <ol>
+                <li><strong>삽입 코드 복사</strong> 버튼을 누르세요.</li>
+                <li>홈페이지 편집기의 <strong>HTML</strong> 또는 <strong>코드 삽입</strong> 영역에 붙여넣으세요.</li>
+                <li>저장·발행한 뒤 PC와 휴대폰에서 견적 양식이 표시되는지 확인하세요.</li>
+              </ol>
+              <p class="note">HTML 삽입을 지원하지 않으면 고객용 견적 페이지를 홈페이지 버튼에 링크하세요.</p>
               <label>홈페이지 삽입 코드
                 <textarea class="partner-embed-code" id="partnerEmbedCode" rows="3" readonly></textarea>
               </label>
-            </div>
-            <ul class="note-list" id="partnerInboxList"></ul>
+              <div class="button-row">
+                <button class="secondary" id="copyPartnerEmbedCode" type="button">삽입 코드 복사</button>
+                <a class="chip" id="partnerPublicLink" target="_blank" rel="noopener noreferrer">고객용 견적 페이지 열기</a>
+              </div>
+              <p class="note" id="partnerEmbedCopyStatus" role="status"></p>
+            </details>
           </section>
           <ul class="note-list" id="providerHomeList"></ul>
         </div>
@@ -3579,9 +3648,10 @@
       var PYEONG_M2 = 3.305785;
       var AREA_CACHE_TTL_MS = 10 * 60 * 1000;
       var pageParams = new URLSearchParams(window.location.search);
+      var partnerInquiryId = String(pageParams.get("partnerInquiryId") || "").trim();
       var partnerSlug = pageParams.get("partner");
       var isPartnerMode = pageParams.has("partner");
-      var isEmbedMode = isPartnerMode || pageParams.get("embed") === "1";
+      var isEmbedMode = isPartnerMode || (!partnerInquiryId && pageParams.get("embed") === "1");
       var form = document.getElementById("form");
       var addressInput = document.getElementById("address");
       var floorSelect = document.getElementById("floor");
@@ -3920,6 +3990,17 @@
       document.getElementById("loadPartnerInboxBtn").addEventListener("click", function () {
         loadPartnerInbox(true);
       });
+      document.getElementById("copyPartnerEmbedCode").addEventListener("click", async function () {
+        var field = document.getElementById("partnerEmbedCode");
+        var status = document.getElementById("partnerEmbedCopyStatus");
+        try {
+          await navigator.clipboard.writeText(field.value);
+          status.textContent = "삽입 코드를 복사했습니다.";
+        } catch (error) {
+          field.select();
+          status.textContent = "코드를 선택했습니다. 복사 단축키를 누르세요.";
+        }
+      });
       refreshAdminOpsBtn.addEventListener("click", loadAdminDashboard);
       goAdminInquiriesBtn.addEventListener("click", function () { selectSideView("adminInquiries"); });
       goBoardModerationBtn.addEventListener("click", function () {
@@ -3959,7 +4040,7 @@
       initSearchProgressiveFields();
       if (!isPartnerMode) initInstallShortcut();
       initWorkspaceResize();
-      if (!isPartnerMode) {
+      if (!isPartnerMode && !partnerInquiryId) {
         loadSharedNoteFromUrl();
         loadEmbedAddressFromUrl();
       }
@@ -3979,7 +4060,7 @@
           });
 
           var cacheKey = "area-api:" + url.pathname + "?" + url.searchParams.toString();
-          var cached = readAreaCache(cacheKey);
+          var cached = partnerInquiryId ? null : readAreaCache(cacheKey);
           if (cached) return cached;
 
           var data = null;
@@ -4001,7 +4082,7 @@
             throw new Error("층 면적과 호 목록을 받지 못했습니다. 잠시 후 다시 조회해주세요.");
           }
           data.lookupAt = Date.now();
-          writeAreaCache(cacheKey, data);
+          if (!partnerInquiryId) writeAreaCache(cacheKey, data);
           return data;
         } finally {
           setBusy(false);
@@ -4140,8 +4221,10 @@
         document.getElementById("loadPartnerInboxBtn").disabled = false;
         document.getElementById("partnerInbox").hidden = true;
         document.getElementById("partnerInstall").hidden = true;
+        document.getElementById("partnerInstall").open = false;
         document.getElementById("partnerPublicLink").removeAttribute("href");
         document.getElementById("partnerEmbedCode").value = "";
+        document.getElementById("partnerEmbedCopyStatus").textContent = "";
         document.getElementById("partnerInboxList").replaceChildren();
       }
 
@@ -4167,14 +4250,10 @@
           publicUrl.searchParams.set("partner", data.partner.slug);
           document.getElementById("partnerPublicLink").href = publicUrl.href;
           document.getElementById("partnerEmbedCode").value =
-            '<iframe src="' + escAttr(publicUrl.href) + '" title="청소 견적 및 상담" width="100%" height="1000" loading="lazy" style="border:0"></iframe>';
+            '<iframe src="' + escAttr(publicUrl.href) + '" title="청소 견적 및 상담" width="100%" height="1000" loading="lazy" style="display:block;width:100%;max-width:100%;border:0"></iframe>';
           document.getElementById("partnerInstall").hidden = false;
           var inquiries = data.inquiries || [];
-          document.getElementById("partnerInboxList").innerHTML = inquiries.map(function (item) {
-            return '<li class="note-card"><strong>' + esc(item.name) + '</strong><span>' +
-              esc(item.phone + " · " + formatDateTime(item.created_at)) + '</span><span>' +
-              esc(item.address) + '</span>' + (item.memo ? '<span>' + esc(item.memo) + '</span>' : '') + '</li>';
-          }).join("");
+          document.getElementById("partnerInboxList").innerHTML = inquiries.map(renderPartnerInquiryItem).join("");
           var summary = inquiries.length ? "최근 문의 " + inquiries.length + "건" : "아직 들어온 문의가 없습니다.";
           status.textContent = manualRefresh ? "새로고침 완료 · " + summary : summary;
         } catch (error) {
@@ -4184,27 +4263,51 @@
         }
       }
 
+      function renderPartnerInquiryItem(inquiry) {
+        var lookup = inquiry.lookup || {};
+        var floor = String(lookup.floor || "").replace(/^(지상|지하):?\s*(\d+)$/, "$1 $2층");
+        var unit = [floor, lookup.ho ? lookup.ho + "호" : ""].filter(Boolean).join(" / ");
+        var href = "/?partnerInquiryId=" + encodeURIComponent(inquiry.id);
+        return [
+          '<li class="note-card inquiry-card">',
+          '<div class="inquiry-card-head"><strong>' + esc(inquiry.name || "이름 없음") + '</strong>',
+          '<span class="inquiry-meta-pill">' + esc(formatDateTime(inquiry.created_at)) + '</span>',
+          '</div>',
+          '<dl class="partner-inquiry-details">',
+          '<div><dt>연락처</dt><dd>' + esc(inquiry.phone || "미입력") + '</dd></div>',
+          '<div><dt>현장 주소</dt><dd>' + esc(lookup.address || inquiry.address || "미입력") + '</dd></div>',
+          unit ? '<div><dt>층·호실</dt><dd>' + esc(unit) + '</dd></div>' : '',
+          '<div><dt>요청 사항</dt><dd>' + esc(inquiry.memo || "없음") + '</dd></div>',
+          '</dl>',
+          '<div class="button-row"><a class="chip partner-estimate-link" href="' + escAttr(href) + '" target="_blank" rel="noopener noreferrer">견적 화면 열기</a></div>',
+          '</li>'
+        ].join("");
+      }
+
       function loadEmbedAddressFromUrl() {
         if (!addressInput) return;
         var address = pageParams.get("address") || pageParams.get("q") || "";
         var floor = pageParams.get("floor") || "";
         var ho = pageParams.get("ho") || "";
-        address = address.trim();
+        if (!address.trim()) return;
+        setTimeout(function () { loadAddressIntoEstimate(address.trim(), floor, ho); }, 80);
+      }
+
+      async function loadAddressIntoEstimate(address, floor, ho) {
         if (!address) return;
         addressInput.value = address;
         if (ho) hoInput.value = ho;
         setSearchDetailsVisible(false);
         setStatus("주소를 조회 중입니다.");
-        setTimeout(async function () {
-          await loadSummary();
-          if (floor) setFloorSelectValue(floor);
-          if (ho) {
-            hoInput.value = ho;
-            await search();
-          } else if (floor) {
-            await loadFloor(floorSelect.value || floor);
-          }
-        }, 80);
+        await loadSummary();
+        if (addressInput.value.trim() !== address) return;
+        if (floor) setFloorSelectValue(floor);
+        if (ho) {
+          hoInput.value = ho;
+          await search();
+        } else if (floor) {
+          await loadFloor(floorSelect.value || floor);
+        }
       }
 
       async function initAds() {
@@ -5661,11 +5764,13 @@
 
       function updateAdminMenu() {
         updateProviderHomeMenu();
-        document.getElementById("loadPartnerInboxBtn").hidden = !state.hasPartnerInbox;
         if (!state.hasPartnerInbox) clearPartnerInbox();
         if (!state.isAdmin) {
           inquiryListRequest += 1;
           adminInquiriesList.replaceChildren();
+        }
+        if (partnerInquiryId ? !state.hasPartnerInbox : !state.isAdmin) {
+          if (partnerInquiryId && state.inquiryContextLoaded) window.location.replace("/");
           inquiryContext.hidden = true;
           inquiryContextMeta.textContent = "";
           inquiryContextMemo.textContent = "";
@@ -7915,8 +8020,10 @@
       }
 
       async function loadInquiryContextFromUrl() {
-        if (!inquiryContext || state.inquiryContextLoaded || !state.isAdmin) return;
-        var inquiryId = String(pageParams.get("inquiryId") || "").trim();
+        if (!inquiryContext || state.inquiryContextLoaded) return;
+        var canRead = function () { return partnerInquiryId ? state.hasPartnerInbox : state.isAdmin; };
+        if (!canRead()) return;
+        var inquiryId = partnerInquiryId || String(pageParams.get("inquiryId") || "").trim();
         if (!inquiryId) return;
 
         var userId = state.authSession && state.authSession.user.id;
@@ -7924,12 +8031,14 @@
         inquiryContext.hidden = false;
         inquiryContextMeta.textContent = "";
         inquiryContextMemo.textContent = "상담 메모를 불러오는 중입니다.";
+        if (partnerInquiryId) selectSideView("estimate");
 
         try {
-          var response = await fetch("/api/estimate-inquiries?id=" + encodeURIComponent(inquiryId), { headers: authHeaders() });
+          var endpoint = "/api/estimate-inquiries?" + (partnerInquiryId ? "channel=partner&scope=inbox&" : "");
+          var response = await fetch(endpoint + "id=" + encodeURIComponent(inquiryId), { headers: authHeaders(), cache: "no-store" });
           var data = await response.json().catch(function () { return null; });
+          if (!canRead() || !state.authSession || state.authSession.user.id !== userId) return;
           if (!response.ok || !data || data.ok === false) throw new Error((data && data.message) || "상담 메모를 불러오지 못했습니다.");
-          if (!state.isAdmin || !state.authSession || state.authSession.user.id !== userId) return;
           if (!data.inquiry) throw new Error("상담문의를 찾지 못했습니다.");
 
           var inquiry = data.inquiry;
@@ -7939,7 +8048,11 @@
             formatDateTime(inquiry.created_at)
           ].filter(Boolean).join(" | ");
           inquiryContextMemo.textContent = inquiry.memo || "상담 메모가 없습니다.";
+          if (partnerInquiryId && inquiry.lookup) {
+            await loadAddressIntoEstimate(inquiry.lookup.address, inquiry.lookup.floor, inquiry.lookup.ho);
+          }
         } catch (error) {
+          if (!canRead() || !state.authSession || state.authSession.user.id !== userId) return;
           inquiryContextMeta.textContent = "";
           inquiryContextMemo.textContent = error.message;
         }

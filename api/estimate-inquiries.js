@@ -132,10 +132,20 @@ async function handlePartnerPilot(req, res) {
   const partner = { slug: pilot.slug, name: pilot.name, serviceArea: pilot.serviceArea };
   if (req.method === "GET") {
     if (!inbox) return res.status(200).json({ ok: true, partner });
+    const id = clamp(req.query.id, 37).toLowerCase();
+    if (id && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+      return res.status(400).json({ ok: false, message: "상담문의 번호가 올바르지 않습니다." });
+    }
     const inquiries = await supabaseRequest(
-      `${PILOT_TABLE}?select=id,name,phone,address,memo,created_at&owner_user_id=eq.${pilot.ownerId}&partner_slug=eq.${pilot.slug}&order=created_at.desc&limit=50`,
+      `${PILOT_TABLE}?select=id,name,phone,address,memo,created_at&owner_user_id=eq.${pilot.ownerId}&partner_slug=eq.${pilot.slug}` +
+        (id ? `&id=eq.${id}&limit=1` : "&order=created_at.desc&limit=50"),
       { method: "GET" }
     );
+    if (id) {
+      if (!inquiries[0]) return res.status(404).json({ ok: false, message: "상담문의를 찾지 못했습니다." });
+      return res.status(200).json({ ok: true, inquiry: { ...inquiries[0], lookup: partnerAddressParts(inquiries[0].address) } });
+    }
+    for (const inquiry of inquiries) inquiry.lookup = partnerAddressParts(inquiry.address);
     return res.status(200).json({ ok: true, partner, inquiries });
   }
   if (req.method !== "POST") return res.status(405).json({ ok: false });
@@ -162,12 +172,19 @@ async function handlePartnerPilot(req, res) {
       partner_slug: pilot.slug,
       name,
       phone,
-      address: clamp(inquiryAddress(baseAddress, clamp(body.floor, 40), normalizeHo(clamp(body.ho, 80))), 500),
+      address: clamp([baseAddress.split(" / ")[0], clamp(body.floor, 40), normalizeHo(clamp(body.ho, 80))].filter(Boolean).join(" / "), 500),
       memo: clamp(body.memo, 1000)
     })
   });
   if (!created[0]?.id) throw new Error("Partner inquiry insert was not confirmed.");
   return res.status(201).json({ ok: true });
+}
+
+function partnerAddressParts(value) {
+  const [address, first = "", second = ""] = String(value || "").split(" / ");
+  const floor = first.endsWith("호") ? "" : first;
+  const ho = (floor ? second : first).replace(/호$/, "");
+  return { address, floor, ho };
 }
 
 function supabaseBaseUrl() {
