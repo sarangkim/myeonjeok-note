@@ -1,17 +1,13 @@
+const { isAdminUser, canReadPartnerInbox } = require("../lib/access");
+
 const PROFILES_TABLE = "user_profiles";
 const APPLICATIONS_TABLE = "field_request_applications";
 const REQUESTS_TABLE = "field_requests";
-const DEFAULT_ADMIN_EMAILS = [
-  "77happycleaning@gmail.com",
-  "hangstore77@gmail.com",
-  "onlyghjr@gmail.com",
-  "contact@happycleaning.co.kr",
-];
-
 const BASE_PROFILE_COLUMNS = "user_id,email,display_name,company_name,phone,service_area,bio,created_at,updated_at";
 const PROFILE_COLUMNS = `${BASE_PROFILE_COLUMNS},member_role,provider_status,provider_requested_at,provider_approved_at,provider_penalty_count,provider_suspended_at`;
 
 module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -28,7 +24,7 @@ module.exports = async (req, res) => {
       profile.avatar_url = getAvatarUrl(user);
       const stats = await getApplicantStats(user.id);
       Object.assign(stats, await getNotificationStats(user.id));
-      return res.status(200).json({ ok: true, is_admin: isAdminUser(user), profile, stats });
+      return res.status(200).json({ ok: true, is_admin: isAdminUser(user), has_partner_inbox: canReadPartnerInbox(user, profile), profile, stats });
     }
 
     if (req.method === "PATCH") {
@@ -87,7 +83,7 @@ module.exports = async (req, res) => {
       Object.assign(stats, await getNotificationStats(user.id));
       const profile = normalizeProfileDefaults(updated[0] || row);
       profile.avatar_url = getAvatarUrl(user);
-      return res.status(200).json({ ok: true, is_admin: isAdminUser(user), profile, stats });
+      return res.status(200).json({ ok: true, is_admin: isAdminUser(user), has_partner_inbox: canReadPartnerInbox(user, profile), profile, stats });
     }
 
     return res.status(405).json({ ok: false, message: "허용되지 않는 요청 방식입니다." });
@@ -128,20 +124,6 @@ async function getProfile(user) {
     provider_penalty_count: 0,
     provider_suspended_at: null,
   };
-}
-
-function envList(name) {
-  return String(process.env[name] || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function isAdminUser(user) {
-  if (!user) return false;
-  const emails = [...DEFAULT_ADMIN_EMAILS, ...envList("ADMIN_EMAILS"), ...envList("BOARD_ADMIN_EMAILS")];
-  const email = String(user.email || "").trim().toLowerCase();
-  return !!email && emails.includes(email);
 }
 
 function normalizeProviderStatus(value) {

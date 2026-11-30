@@ -1,9 +1,4 @@
-const DEFAULT_ADMIN_EMAILS = [
-  "77happycleaning@gmail.com",
-  "hangstore77@gmail.com",
-  "onlyghjr@gmail.com",
-  "contact@happycleaning.co.kr",
-];
+const { isAdminUser } = require("../lib/access");
 
 const PROFILES_TABLE = "user_profiles";
 const REQUESTS_TABLE = "field_requests";
@@ -211,16 +206,6 @@ async function getAuthUser(req) {
   if (!response.ok) return null;
   const user = await response.json();
   return user?.id ? user : null;
-}
-
-function isAdminUser(user) {
-  const email = String(user?.email || "").toLowerCase();
-  const configured = String(process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
-  const admins = configured.length ? configured : DEFAULT_ADMIN_EMAILS;
-  return admins.includes(email);
 }
 
 function supabaseBaseUrl() {

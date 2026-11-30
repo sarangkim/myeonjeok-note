@@ -3155,7 +3155,7 @@
             <button class="secondary" type="button" data-provider-home-view="estimate">견적서 만들기</button>
             <button class="secondary" type="button" data-provider-home-view="news">지원금 뉴스</button>
           </div>
-          <button class="secondary" id="loadPartnerInboxBtn" type="button">홈페이지 상담문의 확인</button>
+          <button class="secondary" id="loadPartnerInboxBtn" type="button" hidden>홈페이지 상담문의 확인</button>
           <section id="partnerInbox" hidden>
             <h3>홈페이지 상담문의</h3>
             <p class="note" id="partnerInboxStatus" role="status"></p>
@@ -3740,7 +3740,7 @@
       var adminInquiriesList = document.getElementById("adminInquiriesList");
       var inquiryListRequest = 0;
       var inquiryUpdates = new Set();
-      var defaultAdminEmails = ["77happycleaning@gmail.com", "hangstore77@gmail.com", "onlyghjr@gmail.com", "contact@happycleaning.co.kr"];
+      var partnerInboxRequest = 0;
 
       var state = {
         floors: [],
@@ -3758,6 +3758,7 @@
         profile: null,
         profileStats: null,
         isAdmin: false,
+        hasPartnerInbox: false,
         selectedHoNorms: [],
         revealObserver: null,
         boardCurrentPost: null,
@@ -4133,6 +4134,8 @@
       }
 
       function clearPartnerInbox() {
+        partnerInboxRequest += 1;
+        document.getElementById("loadPartnerInboxBtn").disabled = false;
         document.getElementById("partnerInbox").hidden = true;
         document.getElementById("partnerInstall").hidden = true;
         document.getElementById("partnerPublicLink").removeAttribute("href");
@@ -4141,13 +4144,14 @@
       }
 
       async function loadPartnerInbox() {
-        clearPartnerInbox();
+        if (!state.hasPartnerInbox || providerHomePanel.hidden) return;
+        var request = ++partnerInboxRequest;
         var panel = document.getElementById("partnerInbox");
         var status = document.getElementById("partnerInboxStatus");
         var button = document.getElementById("loadPartnerInboxBtn");
-        var session = state.authSession;
         panel.hidden = false;
         button.disabled = true;
+        document.getElementById("partnerInboxList").replaceChildren();
         status.textContent = "상담문의를 불러오고 있습니다.";
         try {
           var response = await fetch("/api/estimate-inquiries?channel=partner&scope=inbox", {
@@ -4155,7 +4159,7 @@
             cache: "no-store"
           });
           var data = await response.json();
-          if (session !== state.authSession) return;
+          if (request !== partnerInboxRequest || !state.hasPartnerInbox) return;
           if (!response.ok || !data.partner) throw new Error(data.message || "상담문의를 불러오지 못했습니다.");
           var publicUrl = new URL("/", window.location.origin);
           publicUrl.searchParams.set("partner", data.partner.slug);
@@ -4171,9 +4175,9 @@
           }).join("");
           status.textContent = inquiries.length ? "최근 문의 " + inquiries.length + "건" : "아직 들어온 문의가 없습니다.";
         } catch (error) {
-          if (session === state.authSession) status.textContent = error.message || "상담문의를 불러오지 못했습니다.";
+          if (request === partnerInboxRequest) status.textContent = error.message || "상담문의를 불러오지 못했습니다.";
         } finally {
-          button.disabled = false;
+          if (request === partnerInboxRequest) button.disabled = false;
         }
       }
 
@@ -5459,19 +5463,21 @@
         else renderLocalSavedNotes();
 
         state.supabaseClient.auth.onAuthStateChange(function (_event, session) {
+          var previousUserId = state.authSession && state.authSession.user.id;
           state.authSession = session;
+          if (previousUserId !== (session && session.user.id)) {
+            state.profile = null;
+            state.profileStats = null;
+            state.isAdmin = false;
+            state.hasPartnerInbox = false;
+            updateAdminMenu();
+          }
           updateAuthUi();
           if (session) {
             loadMyNotes();
             loadProfile();
           } else {
-            state.profile = null;
-            state.profileStats = null;
-            state.isAdmin = false;
-            updateAdminMenu();
-            updateQuoteControls();
             renderLocalSavedNotes();
-            updateAuthUi();
           }
         });
       }
@@ -5550,18 +5556,17 @@
         state.profile = null;
         state.profileStats = null;
         state.isAdmin = false;
+        state.hasPartnerInbox = false;
         updateAdminMenu();
         updateAuthUi();
         renderLocalSavedNotes();
       }
 
       function updateAuthUi() {
-        clearPartnerInbox();
         var user = state.authSession && state.authSession.user;
         var label = user ? (user.email || user.id || "") : "";
         var initial = label ? label.slice(0, 1).toUpperCase() : "?";
         var notificationCount = user && state.profileStats ? Number(state.profileStats.notification_count || 0) : 0;
-        if (user && defaultAdminEmails.indexOf(String(user.email || "").trim().toLowerCase()) !== -1) state.isAdmin = true;
 
         renderAccountButton(initial, state.profile && state.profile.avatar_url, notificationCount);
         accountEmail.textContent = user ? "내 계정" : "로그인이 필요합니다";
@@ -5653,6 +5658,16 @@
 
       function updateAdminMenu() {
         updateProviderHomeMenu();
+        document.getElementById("loadPartnerInboxBtn").hidden = !state.hasPartnerInbox;
+        if (!state.hasPartnerInbox) clearPartnerInbox();
+        if (!state.isAdmin) {
+          inquiryListRequest += 1;
+          adminInquiriesList.replaceChildren();
+          inquiryContext.hidden = true;
+          inquiryContextMeta.textContent = "";
+          inquiryContextMemo.textContent = "";
+          state.inquiryContextLoaded = false;
+        }
         if (!adminProvidersMenu) return;
         if (adminOpsMenu) adminOpsMenu.hidden = !state.isAdmin;
         if (adminInquiriesMenu) adminInquiriesMenu.hidden = !state.isAdmin;
@@ -5678,10 +5693,8 @@
         if (isPartnerMode) return false;
         var profile = state.profile || {};
         var user = state.authSession && state.authSession.user;
-        var email = String(user && user.email || "").trim().toLowerCase();
         if (!user) return false;
         return !!state.isAdmin ||
-          defaultAdminEmails.indexOf(email) !== -1 ||
           (profile.member_role === "provider" && profile.provider_status === "approved");
       }
 
@@ -5740,6 +5753,7 @@
 
         if (isProviderHome) {
           renderProviderHome();
+          loadPartnerInbox();
         } else if (isEstimate) {
           syncEstimateArea(state.currentResult);
           renderEstimate();
@@ -6242,14 +6256,18 @@
 
       async function loadProfile() {
         if (!state.authSession) return;
+        var userId = state.authSession.user.id;
         try {
           var response = await fetch("/api/profile", { headers: authHeaders() });
           var data = await response.json().catch(function () { return null; });
           if (!response.ok || !data || data.ok === false) throw new Error((data && data.message) || "프로필을 불러오지 못했습니다.");
+          if (!state.authSession || state.authSession.user.id !== userId) return;
           state.profile = data.profile || null;
           state.profileStats = data.stats || null;
           state.isAdmin = !!data.is_admin;
+          state.hasPartnerInbox = !!data.has_partner_inbox;
           updateAdminMenu();
+          if (document.getElementById("partnerInbox").hidden) loadPartnerInbox();
           updateFieldRewardVisibility();
           updateQuoteControls();
           fillProfileForm();
@@ -6267,6 +6285,7 @@
           return;
         }
 
+        var userId = state.authSession.user.id;
         profileStatus.textContent = "프로필을 저장하는 중입니다.";
         try {
           var response = await fetch("/api/profile", {
@@ -6283,10 +6302,13 @@
           });
           var data = await response.json().catch(function () { return null; });
           if (!response.ok || !data || data.ok === false) throw new Error((data && data.message) || "프로필 저장에 실패했습니다.");
+          if (!state.authSession || state.authSession.user.id !== userId) return;
           state.profile = data.profile || null;
           state.profileStats = data.stats || null;
           state.isAdmin = !!data.is_admin;
+          state.hasPartnerInbox = !!data.has_partner_inbox;
           updateAdminMenu();
+          if (document.getElementById("partnerInbox").hidden) loadPartnerInbox();
           updateFieldRewardVisibility();
           updateQuoteControls();
           fillProfileForm();
@@ -7894,6 +7916,7 @@
         var inquiryId = String(pageParams.get("inquiryId") || "").trim();
         if (!inquiryId) return;
 
+        var userId = state.authSession && state.authSession.user.id;
         state.inquiryContextLoaded = true;
         inquiryContext.hidden = false;
         inquiryContextMeta.textContent = "";
@@ -7903,6 +7926,7 @@
           var response = await fetch("/api/estimate-inquiries?id=" + encodeURIComponent(inquiryId), { headers: authHeaders() });
           var data = await response.json().catch(function () { return null; });
           if (!response.ok || !data || data.ok === false) throw new Error((data && data.message) || "상담 메모를 불러오지 못했습니다.");
+          if (!state.isAdmin || !state.authSession || state.authSession.user.id !== userId) return;
           if (!data.inquiry) throw new Error("상담문의를 찾지 못했습니다.");
 
           var inquiry = data.inquiry;
