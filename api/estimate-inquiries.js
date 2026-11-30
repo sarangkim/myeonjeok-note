@@ -1,14 +1,9 @@
+const { isAdminUser, readPartnerPilot } = require("../lib/access");
+
 const TABLE = "estimate_inquiries";
 const PILOT_TABLE = "estimate_partner_inquiries";
 const COLUMNS = "id,name,phone,address,estimate_url,source,user_agent,referrer,status,memo,created_at";
 const INQUIRY_STATUSES = ["new", "checking", "done", "hidden"];
-const DEFAULT_ADMIN_EMAILS = [
-  "77happycleaning@gmail.com",
-  "hangstore77@gmail.com",
-  "onlyghjr@gmail.com",
-  "contact@happycleaning.co.kr",
-];
-
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
@@ -175,20 +170,6 @@ async function handlePartnerPilot(req, res) {
   return res.status(201).json({ ok: true });
 }
 
-function readPartnerPilot() {
-  try {
-    const config = JSON.parse(process.env.ESTIMATE_PILOT_PARTNER || "null");
-    const slug = clamp(config?.slug, 41);
-    const ownerId = clamp(config?.ownerUserId, 37).toLowerCase();
-    const name = clamp(config?.name, 80);
-    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(slug) ||
-        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(ownerId) || !name) return null;
-    return { slug, ownerId, name, serviceArea: clamp(config.serviceArea, 120) };
-  } catch {
-    return null;
-  }
-}
-
 function supabaseBaseUrl() {
   return String(process.env.SUPABASE_URL || "")
     .replace(/\\r\\n|\\n|\\r/g, "")
@@ -238,16 +219,6 @@ async function getAuthUser(req) {
   if (!response.ok) return null;
   const user = await response.json();
   return user?.id ? user : null;
-}
-
-function isAdminUser(user) {
-  const email = String(user?.email || "").toLowerCase();
-  const configured = String(process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
-  const admins = configured.length ? configured : DEFAULT_ADMIN_EMAILS;
-  return admins.includes(email);
 }
 
 async function sendTelegramNotification(inquiry) {
