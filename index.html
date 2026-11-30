@@ -2998,6 +2998,19 @@
 
     body.embed-mode .home-workflow { display: none; }
 
+    body.partner-mode .search-address-field { display: grid !important; }
+    body.partner-mode .search-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    body.partner-mode .site-footer { display: none; }
+    .partner-heading, .partner-contact { margin: 0 0 16px; }
+    .partner-heading h1, .partner-contact h2 { margin: 0 0 8px; }
+    .partner-contact form { display: grid; gap: 12px; }
+    .partner-contact .partner-consent { display: flex; align-items: start; gap: 8px; }
+    .partner-contact .partner-consent input { width: auto; min-height: 0; margin: 4px 0 0; }
+    .partner-embed-code { width: 100%; }
+    @media (max-width: 760px) {
+      body.partner-mode .search-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
     .lookup-details { display: contents; }
 
     @media (max-width: 760px) {
@@ -3082,6 +3095,11 @@
       <div class="desktop-nav" id="desktopNav" hidden></div>
       <div class="app-content">
     <div class="home-entry">
+    <section class="section partner-heading" id="partnerHeading" hidden>
+      <h1 id="partnerName">업체 견적</h1>
+      <p class="note" id="partnerPageStatus" role="status">업체 정보를 확인하고 있습니다.</p>
+      <a class="chip" id="partnerContactLink" href="#partnerContact" hidden>청소 상담 요청</a>
+    </section>
     <form class="search-panel" id="form">
       <div class="home-copy">
         <h2>주소로 건물 면적을 확인하세요</h2>
@@ -3137,6 +3155,18 @@
             <button class="secondary" type="button" data-provider-home-view="estimate">견적서 만들기</button>
             <button class="secondary" type="button" data-provider-home-view="news">지원금 뉴스</button>
           </div>
+          <button class="secondary" id="loadPartnerInboxBtn" type="button">홈페이지 상담문의 확인</button>
+          <section id="partnerInbox" hidden>
+            <h3>홈페이지 상담문의</h3>
+            <p class="note" id="partnerInboxStatus" role="status"></p>
+            <div id="partnerInstall" hidden>
+              <p><a id="partnerPublicLink" target="_blank" rel="noopener">고객용 견적 페이지 열기</a></p>
+              <label>홈페이지 삽입 코드
+                <textarea class="partner-embed-code" id="partnerEmbedCode" rows="3" readonly></textarea>
+              </label>
+            </div>
+            <ul class="note-list" id="partnerInboxList"></ul>
+          </section>
           <ul class="note-list" id="providerHomeList"></ul>
         </div>
 
@@ -3461,6 +3491,19 @@
       </aside>
     </div>
 
+    <section class="section partner-contact" id="partnerContact" hidden>
+      <h2>청소 상담 요청</h2>
+      <p class="note" id="partnerContactIntro"></p>
+      <form id="partnerContactForm">
+        <label>이름 <input name="name" maxlength="80" autocomplete="name" required></label>
+        <label>연락처 <input name="phone" type="tel" maxlength="30" autocomplete="tel" required></label>
+        <label>요청 사항 <textarea name="memo" maxlength="1000" rows="3"></textarea></label>
+        <div hidden><input name="website" tabindex="-1" autocomplete="off"></div>
+        <label class="partner-consent"><input type="checkbox" name="consent" required><span id="partnerConsentText"></span></label>
+        <button type="submit">이 업체에 문의 보내기</button>
+        <p class="note" id="partnerContactStatus" role="status"></p>
+      </form>
+    </section>
     <div class="top-ad-slot" id="topAdSlot" aria-label="광고" hidden></div>
     <section class="home-workflow" id="homeWorkflow" aria-labelledby="homeWorkflowTitle">
       <h2 id="homeWorkflowTitle">면적 확인부터 청소 견적서까지</h2>
@@ -3536,7 +3579,9 @@
       var PYEONG_M2 = 3.305785;
       var AREA_CACHE_TTL_MS = 10 * 60 * 1000;
       var pageParams = new URLSearchParams(window.location.search);
-      var isEmbedMode = pageParams.get("embed") === "1";
+      var partnerSlug = pageParams.get("partner");
+      var isPartnerMode = pageParams.has("partner");
+      var isEmbedMode = isPartnerMode || pageParams.get("embed") === "1";
       var form = document.getElementById("form");
       var addressInput = document.getElementById("address");
       var floorSelect = document.getElementById("floor");
@@ -3871,6 +3916,7 @@
         if (!button) return;
         selectSideView(button.getAttribute("data-provider-home-view"));
       });
+      document.getElementById("loadPartnerInboxBtn").addEventListener("click", loadPartnerInbox);
       refreshAdminOpsBtn.addEventListener("click", loadAdminDashboard);
       goAdminInquiriesBtn.addEventListener("click", function () { selectSideView("adminInquiries"); });
       goBoardModerationBtn.addEventListener("click", function () {
@@ -3902,15 +3948,18 @@
 
       initEmbedMode();
       if (!isEmbedMode) initMainNavigation();
-      initAuth();
+      if (isPartnerMode) initPartnerPage();
+      else initAuth();
       if (!isEmbedMode) initAds();
       if (!isEmbedMode) loadHomeNews();
-      initAnalytics();
+      if (!isPartnerMode) initAnalytics();
       initSearchProgressiveFields();
-      initInstallShortcut();
+      if (!isPartnerMode) initInstallShortcut();
       initWorkspaceResize();
-      loadSharedNoteFromUrl();
-      loadEmbedAddressFromUrl();
+      if (!isPartnerMode) {
+        loadSharedNoteFromUrl();
+        loadEmbedAddressFromUrl();
+      }
       updateWorkspaceLayout();
 
       async function requestArea(params) {
@@ -4004,6 +4053,128 @@
         }
         if (estimatePanel) estimatePanel.hidden = false;
         if (workspaceEl) workspaceEl.classList.add("side-open");
+      }
+
+      async function initPartnerPage() {
+        document.body.classList.add("partner-mode");
+        var heading = document.getElementById("partnerHeading");
+        var pageStatus = document.getElementById("partnerPageStatus");
+        var contact = document.getElementById("partnerContact");
+        var lookup = document.getElementById("form");
+        heading.hidden = false;
+        lookup.hidden = true;
+        workspaceEl.hidden = true;
+        if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(partnerSlug || "")) {
+          pageStatus.textContent = "시범 견적 페이지를 찾을 수 없습니다.";
+          return;
+        }
+        var endpoint = "/api/estimate-inquiries?channel=partner&slug=" + encodeURIComponent(partnerSlug);
+        try {
+          var response = await fetch(endpoint, { cache: "no-store" });
+          var data = await response.json();
+          if (!response.ok || !data.partner) throw new Error(data.message || "업체 정보를 불러오지 못했습니다.");
+          var partner = data.partner;
+          document.getElementById("partnerName").textContent = partner.name + " 견적";
+          document.title = partner.name + " 견적 | 견적노트";
+          pageStatus.textContent = (partner.serviceArea ? "서비스 지역 " + partner.serviceArea + " · " : "") +
+            "주소로 면적을 확인하고 기본 예상 청소비를 계산할 수 있습니다.";
+          document.getElementById("partnerContactIntro").textContent =
+            "예상 금액은 참고용입니다. 문의를 보내면 " + partner.name + "에서 작업 범위와 최종 금액을 안내합니다.";
+          document.getElementById("partnerConsentText").textContent =
+            "상담을 위해 이름, 연락처, 현장 주소, 요청 사항을 " + partner.name + "에 전달하는 데 동의합니다.";
+          lookup.hidden = false;
+          workspaceEl.hidden = false;
+          contact.hidden = false;
+          document.getElementById("partnerContactLink").hidden = false;
+          document.getElementById("partnerContactForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+            submitPartnerInquiry(event.currentTarget, endpoint);
+          });
+        } catch (error) {
+          pageStatus.textContent = error.message || "시범 견적 페이지에 연결하지 못했습니다.";
+        }
+      }
+
+      async function submitPartnerInquiry(form, endpoint) {
+        var status = document.getElementById("partnerContactStatus");
+        var button = form.querySelector('[type="submit"]');
+        if (button.disabled) return;
+        var address = addressInput.value.trim();
+        var result = state.currentResult;
+        var input = result && result.input;
+        if (!address || !input || input.address !== address ||
+            apiFloorValue(input.floor) !== apiFloorValue(floorSelect.value) ||
+            String(input.ho || "") !== hoInput.value.trim()) {
+          status.textContent = "위에서 현재 주소와 층·호실을 먼저 조회해주세요.";
+          return;
+        }
+        var values = new FormData(form);
+        button.disabled = true;
+        status.textContent = "문의를 보내고 있습니다.";
+        try {
+          var response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: values.get("name"), phone: values.get("phone"), memo: values.get("memo"),
+              consent: values.get("consent") === "on", website: values.get("website"),
+              address: result.road || result.jibun || address, floor: input.floor, ho: input.ho
+            })
+          });
+          var data = await response.json();
+          if (!response.ok || !data.ok) throw new Error(data.message || "문의를 보내지 못했습니다.");
+          form.reset();
+          status.textContent = "해당 업체에 문의를 보냈습니다.";
+        } catch (error) {
+          status.textContent = error.message || "문의를 보내지 못했습니다.";
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function clearPartnerInbox() {
+        document.getElementById("partnerInbox").hidden = true;
+        document.getElementById("partnerInstall").hidden = true;
+        document.getElementById("partnerPublicLink").removeAttribute("href");
+        document.getElementById("partnerEmbedCode").value = "";
+        document.getElementById("partnerInboxList").replaceChildren();
+      }
+
+      async function loadPartnerInbox() {
+        clearPartnerInbox();
+        var panel = document.getElementById("partnerInbox");
+        var status = document.getElementById("partnerInboxStatus");
+        var button = document.getElementById("loadPartnerInboxBtn");
+        var session = state.authSession;
+        panel.hidden = false;
+        button.disabled = true;
+        status.textContent = "상담문의를 불러오고 있습니다.";
+        try {
+          var response = await fetch("/api/estimate-inquiries?channel=partner&scope=inbox", {
+            headers: authHeaders(),
+            cache: "no-store"
+          });
+          var data = await response.json();
+          if (session !== state.authSession) return;
+          if (!response.ok || !data.partner) throw new Error(data.message || "상담문의를 불러오지 못했습니다.");
+          var publicUrl = new URL("/", window.location.origin);
+          publicUrl.searchParams.set("partner", data.partner.slug);
+          document.getElementById("partnerPublicLink").href = publicUrl.href;
+          document.getElementById("partnerEmbedCode").value =
+            '<iframe src="' + escAttr(publicUrl.href) + '" title="청소 견적 및 상담" width="100%" height="1000" loading="lazy" style="border:0"></iframe>';
+          document.getElementById("partnerInstall").hidden = false;
+          var inquiries = data.inquiries || [];
+          document.getElementById("partnerInboxList").innerHTML = inquiries.map(function (item) {
+            return '<li class="note-card"><strong>' + esc(item.name) + '</strong><span>' +
+              esc(item.phone + " · " + formatDateTime(item.created_at)) + '</span><span>' +
+              esc(item.address) + '</span>' + (item.memo ? '<span>' + esc(item.memo) + '</span>' : '') + '</li>';
+          }).join("");
+          status.textContent = inquiries.length ? "최근 문의 " + inquiries.length + "건" : "아직 들어온 문의가 없습니다.";
+        } catch (error) {
+          if (session === state.authSession) status.textContent = error.message || "상담문의를 불러오지 못했습니다.";
+        } finally {
+          button.disabled = false;
+        }
       }
 
       function loadEmbedAddressFromUrl() {
@@ -5150,7 +5321,7 @@
       }
 
       function postEstimateResultToParent(data) {
-        if (!isEmbedMode || !window.parent || window.parent === window || !data) return;
+        if (isPartnerMode || !isEmbedMode || !window.parent || window.parent === window || !data) return;
         var input = data.input || {};
         var payload = {
           type: "estimate-note-result",
@@ -5385,6 +5556,7 @@
       }
 
       function updateAuthUi() {
+        clearPartnerInbox();
         var user = state.authSession && state.authSession.user;
         var label = user ? (user.email || user.id || "") : "";
         var initial = label ? label.slice(0, 1).toUpperCase() : "?";

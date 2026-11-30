@@ -1,4 +1,5 @@
 const TABLE = "estimate_inquiries";
+const PILOT_TABLE = "estimate_partner_inquiries";
 const COLUMNS = "id,name,phone,address,estimate_url,source,user_agent,referrer,status,memo,created_at";
 const INQUIRY_STATUSES = ["new", "checking", "done", "hidden"];
 const DEFAULT_ADMIN_EMAILS = [
@@ -21,6 +22,11 @@ module.exports = async (req, res) => {
 
   try {
     assertSupabaseEnv();
+    if (req.query?.channel === "partner") {
+      return await handlePartnerPilot(req, res).catch(() =>
+        res.status(500).json({ ok: false, message: "시범 견적 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해주세요." })
+      );
+    }
     if (req.method === "GET") {
       const user = await getAuthUser(req);
       if (!user) return res.status(401).json({ ok: false, message: "로그인이 필요합니다." });
@@ -107,6 +113,81 @@ module.exports = async (req, res) => {
     return res.status(500).json({ ok: false, message: error.message || String(error) });
   }
 };
+
+async function handlePartnerPilot(req, res) {
+  const pilot = readPartnerPilot();
+  if (!pilot) return res.status(404).json({ ok: false, message: "시범 견적 페이지가 열려 있지 않습니다." });
+
+  const inbox = req.query.scope === "inbox";
+  if (inbox) {
+    if (req.method !== "GET") return res.status(405).json({ ok: false });
+    const user = await getAuthUser(req);
+    if (!user) return res.status(401).json({ ok: false, message: "로그인이 필요합니다." });
+    if (user.id !== pilot.ownerId) return res.status(403).json({ ok: false, message: "시범 참여 업체만 볼 수 있습니다." });
+  } else if (req.query.slug !== pilot.slug) {
+    return res.status(404).json({ ok: false, message: "시범 견적 페이지를 찾을 수 없습니다." });
+  }
+
+  const owner = await supabaseRequest(
+    `user_profiles?select=user_id&user_id=eq.${pilot.ownerId}&member_role=eq.provider&provider_status=eq.approved&limit=1`,
+    { method: "GET" }
+  );
+  if (!owner.length) return res.status(404).json({ ok: false, message: "시범 견적 페이지가 열려 있지 않습니다." });
+
+  const partner = { slug: pilot.slug, name: pilot.name, serviceArea: pilot.serviceArea };
+  if (req.method === "GET") {
+    if (!inbox) return res.status(200).json({ ok: true, partner });
+    const inquiries = await supabaseRequest(
+      `${PILOT_TABLE}?select=id,name,phone,address,memo,created_at&owner_user_id=eq.${pilot.ownerId}&partner_slug=eq.${pilot.slug}&order=created_at.desc&limit=50`,
+      { method: "GET" }
+    );
+    return res.status(200).json({ ok: true, partner, inquiries });
+  }
+  if (req.method !== "POST") return res.status(405).json({ ok: false });
+
+  let body;
+  try {
+    body = await readJson(req);
+  } catch (error) {
+    return res.status(400).json({ ok: false, message: error.message });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body) || body.website) {
+    return res.status(400).json({ ok: false, message: "상담문의 입력을 확인해주세요." });
+  }
+  const name = clamp(body.name, 80);
+  const phone = clamp(body.phone, 30);
+  const baseAddress = clamp(body.address, 400);
+  if (!name || !baseAddress || !/^[+\d\s()-]+$/.test(phone) || !/^\d{8,15}$/.test(phone.replace(/\D/g, "")) || body.consent !== true) {
+    return res.status(400).json({ ok: false, message: "이름, 연락처, 현장 주소와 상담 동의를 확인해주세요." });
+  }
+  const created = await supabaseRequest(`${PILOT_TABLE}?select=id`, {
+    method: "POST",
+    body: JSON.stringify({
+      owner_user_id: pilot.ownerId,
+      partner_slug: pilot.slug,
+      name,
+      phone,
+      address: clamp(inquiryAddress(baseAddress, clamp(body.floor, 40), normalizeHo(clamp(body.ho, 80))), 500),
+      memo: clamp(body.memo, 1000)
+    })
+  });
+  if (!created[0]?.id) throw new Error("Partner inquiry insert was not confirmed.");
+  return res.status(201).json({ ok: true });
+}
+
+function readPartnerPilot() {
+  try {
+    const config = JSON.parse(process.env.ESTIMATE_PILOT_PARTNER || "null");
+    const slug = clamp(config?.slug, 41);
+    const ownerId = clamp(config?.ownerUserId, 37).toLowerCase();
+    const name = clamp(config?.name, 80);
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(slug) ||
+        !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(ownerId) || !name) return null;
+    return { slug, ownerId, name, serviceArea: clamp(config.serviceArea, 120) };
+  } catch {
+    return null;
+  }
+}
 
 function supabaseBaseUrl() {
   return String(process.env.SUPABASE_URL || "")
