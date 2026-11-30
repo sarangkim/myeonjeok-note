@@ -2887,13 +2887,33 @@
       border-radius: 12px;
     }
 
-    .home-workflow-card a {
+    a.brand {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .home-workflow-card .workflow-image-trigger {
       display: grid;
       grid-template-rows: minmax(0, 1fr);
       place-items: center;
+      width: 100%;
       height: 202px;
       padding: 12px;
+      border: 0;
+      border-radius: 0;
       background: #f0f4fa;
+      box-shadow: none;
+      cursor: zoom-in;
+    }
+
+    .home-workflow-card .workflow-image-trigger:hover {
+      background: #e7eef8;
+      transform: none;
+    }
+
+    .workflow-image-trigger:focus-visible {
+      outline: 3px solid var(--home-accent);
+      outline-offset: -3px;
     }
 
     .home-workflow-card img {
@@ -2922,6 +2942,48 @@
     .home-workflow-card p { margin: 0; color: var(--muted); font-size: 13px; }
     .home-workflow > button { margin-top: 16px; }
 
+    .image-preview {
+      width: fit-content;
+      max-width: calc(100% - 24px);
+      max-height: calc(100dvh - 24px);
+      margin: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      overflow: visible;
+    }
+
+    .image-preview::backdrop { background: rgba(10, 19, 35, 0.79); }
+
+    .image-preview-close {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      min-height: 44px;
+      margin: 0 0 8px auto;
+      padding: 0;
+      border: 1px solid #dbe3ef;
+      border-radius: 10px;
+      background: #fff;
+      color: #101e36;
+      font-size: 28px;
+      line-height: 1;
+      box-shadow: none;
+    }
+
+    .image-preview-close:hover { background: #edf3ff; transform: none; }
+
+    .image-preview img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(100%, calc(100vw - 24px));
+      max-height: calc(100dvh - 76px);
+      margin-inline: auto;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
     body.embed-mode .home-workflow { display: none; }
 
     .lookup-details { display: contents; }
@@ -2938,7 +3000,7 @@
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="brand">
+      <a class="brand" href="/" aria-label="견적노트 메인">
         <div class="brand-logo image-logo" aria-hidden="true">
           <img class="brand-logo-image" src="/icons/estimate-note.svg" alt="">
         </div>
@@ -2946,7 +3008,7 @@
           <h1>견적노트</h1>
           <span>주소를 입력하면 평수를 알고 청소견적을 알아볼 수 있습니다.</span>
         </div>
-      </div>
+      </a>
       <nav class="main-nav" aria-label="&#51452;&#50836; &#47700;&#45684;">
         <button class="menu-button secondary" id="mainMenuButton" type="button" aria-label="&#47700;&#45684; &#50676;&#44592;" aria-expanded="false" aria-controls="mainMenu">&#9776;</button>
         <div class="main-menu" id="mainMenu" hidden>
@@ -3393,21 +3455,21 @@
       <p>예시 데이터로 실제 견적노트 화면을 살펴보세요. 이미지를 누르면 크게 볼 수 있습니다.</p>
       <div class="home-workflow-list">
         <figure class="home-workflow-card">
-          <a href="/previews/lookup-example.jpg" target="_blank" rel="noopener" aria-label="층·호실 면적 조회 화면 확대 (새 탭)">
+          <button class="workflow-image-trigger" type="button" aria-haspopup="dialog" aria-controls="imagePreview" aria-label="층·호실 면적 조회 화면 확대">
             <img src="/previews/lookup-example.jpg" loading="lazy" alt="건물 지도와 607호 전유면적 42.54㎡ / 12.87평을 보여주는 조회 결과">
-          </a>
+          </button>
           <figcaption><h3>층·호실 면적 확인</h3><p>전유면적과 공용면적을 ㎡와 평으로 확인하고 결과를 복사합니다.</p></figcaption>
         </figure>
         <figure class="home-workflow-card">
-          <a href="/previews/estimate-example.jpg" target="_blank" rel="noopener" aria-label="청소 비용 계산 화면 확대 (새 탭)">
+          <button class="workflow-image-trigger" type="button" aria-haspopup="dialog" aria-controls="imagePreview" aria-label="청소 비용 계산 화면 확대">
             <img src="/previews/estimate-example.jpg" loading="lazy" alt="사무실 정기청소 월 예상 견적 19만 원에서 25만 원과 산정 기준">
-          </a>
+          </button>
           <figcaption><h3>청소 비용 계산</h3><p>조회한 면적에 청소 종류와 방문 횟수를 더해 예상 금액을 확인합니다.</p></figcaption>
         </figure>
         <figure class="home-workflow-card">
-          <a href="/previews/quote-example.jpg" target="_blank" rel="noopener" aria-label="청소 견적서 미리보기 화면 확대 (새 탭)">
+          <button class="workflow-image-trigger" type="button" aria-haspopup="dialog" aria-controls="imagePreview" aria-label="청소 견적서 미리보기 화면 확대">
             <img src="/previews/quote-example.jpg" loading="lazy" alt="현장 주소, 작업 범위, 견적 금액이 들어간 청소 견적서">
-          </a>
+          </button>
           <figcaption><h3>견적서 미리보기와 PDF 저장</h3><p>승인된 청소업체 계정은 견적서를 작성하고 PDF로 저장할 수 있습니다.</p></figcaption>
         </figure>
       </div>
@@ -3438,6 +3500,11 @@
       </div>
     </div>
   </div>
+
+  <dialog class="image-preview" id="imagePreview" aria-label="이미지 미리보기">
+    <button class="image-preview-close" id="imagePreviewClose" type="button" aria-label="이미지 닫기" autofocus>×</button>
+    <img id="imagePreviewFull" alt="">
+  </dialog>
 
   <div class="policy-modal" id="policyModal" hidden>
     <div class="policy-panel" role="dialog" aria-modal="true" aria-labelledby="policyTitle">
@@ -3705,16 +3772,38 @@
       logoutBtn.addEventListener("click", logout);
       mainMenuButton.addEventListener("click", toggleMainMenu);
       document.getElementById("goAreaLookup").addEventListener("click", function () {
-        hideIntroSteps();
-        hideHomeNews();
-        focusAreaLookup();
+        window.location.assign("/");
       });
       document.getElementById("homeWorkflowLookup").addEventListener("click", focusAreaLookup);
+      initImagePreview();
 
       function focusAreaLookup() {
         closeMainMenu();
         document.getElementById("form").scrollIntoView({ block: "center" });
         addressInput.focus({ preventScroll: true });
+      }
+
+      function initImagePreview() {
+        var preview = document.getElementById("imagePreview");
+        var fullImage = document.getElementById("imagePreviewFull");
+        document.querySelectorAll(".workflow-image-trigger").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var image = button.querySelector("img");
+            fullImage.alt = image.alt;
+            fullImage.src = image.currentSrc || image.src;
+            preview.showModal();
+          });
+        });
+        document.getElementById("imagePreviewClose").addEventListener("click", function () {
+          preview.close();
+        });
+        preview.addEventListener("click", function (event) {
+          if (event.target === preview) preview.close();
+        });
+        preview.addEventListener("close", function () {
+          fullImage.removeAttribute("src");
+          fullImage.alt = "";
+        });
       }
 
       accountButton.addEventListener("click", toggleAccountMenu);
