@@ -2877,7 +2877,7 @@
       object-fit: contain;
     }
 
-    .home-workflow-card img[src="/previews/quote-document.png"] {
+    .home-workflow-card img[src="/previews/quote-example.jpg"] {
       object-fit: cover;
       object-position: top;
       border-radius: 5px;
@@ -2896,6 +2896,8 @@
     .home-workflow > button { margin-top: 16px; }
 
     body.embed-mode .home-workflow { display: none; }
+
+    .lookup-details { display: contents; }
 
     @media (max-width: 760px) {
       .home-workflow-list { grid-template-columns: minmax(0, 1fr); }
@@ -3364,20 +3366,20 @@
       <p>예시 데이터로 실제 견적노트 화면을 살펴보세요. 이미지를 누르면 크게 볼 수 있습니다.</p>
       <div class="home-workflow-list">
         <figure class="home-workflow-card">
-          <a href="/previews/area-result.png" target="_blank" rel="noopener" aria-label="층·호실 면적 조회 화면 확대 (새 탭)">
-            <img src="/previews/area-result.png" loading="lazy" alt="전유면적 40.42㎡와 공용면적 10㎡를 ㎡와 평으로 함께 표시한 결과">
+          <a href="/previews/lookup-example.jpg" target="_blank" rel="noopener" aria-label="층·호실 면적 조회 화면 확대 (새 탭)">
+            <img src="/previews/lookup-example.jpg" loading="lazy" alt="건물 지도와 607호 전유면적 42.54㎡ / 12.87평을 보여주는 조회 결과">
           </a>
           <figcaption><h3>층·호실 면적 확인</h3><p>전유면적과 공용면적을 ㎡와 평으로 확인하고 결과를 복사합니다.</p></figcaption>
         </figure>
         <figure class="home-workflow-card">
-          <a href="/previews/cleaning-estimate.png" target="_blank" rel="noopener" aria-label="청소 비용 계산 화면 확대 (새 탭)">
-            <img src="/previews/cleaning-estimate.png" loading="lazy" alt="청소 유형과 면적, 방문 횟수 등 계산 기준과 예상 금액 범위">
+          <a href="/previews/estimate-example.jpg" target="_blank" rel="noopener" aria-label="청소 비용 계산 화면 확대 (새 탭)">
+            <img src="/previews/estimate-example.jpg" loading="lazy" alt="사무실 정기청소 월 예상 견적 19만 원에서 25만 원과 산정 기준">
           </a>
           <figcaption><h3>청소 비용 계산</h3><p>조회한 면적에 청소 종류와 방문 횟수를 더해 예상 금액을 확인합니다.</p></figcaption>
         </figure>
         <figure class="home-workflow-card">
-          <a href="/previews/quote-document.png" target="_blank" rel="noopener" aria-label="청소 견적서 미리보기 화면 확대 (새 탭)">
-            <img src="/previews/quote-document.png" loading="lazy" alt="현장 주소와 작업 범위, 견적 금액이 들어간 청소 견적서">
+          <a href="/previews/quote-example.jpg" target="_blank" rel="noopener" aria-label="청소 견적서 미리보기 화면 확대 (새 탭)">
+            <img src="/previews/quote-example.jpg" loading="lazy" alt="현장 주소, 작업 범위, 견적 금액이 들어간 청소 견적서">
           </a>
           <figcaption><h3>견적서 미리보기와 PDF 저장</h3><p>승인된 청소업체 계정은 견적서를 작성하고 PDF로 저장할 수 있습니다.</p></figcaption>
         </figure>
@@ -3673,7 +3675,11 @@
       googleLoginBtn.addEventListener("click", loginWithGoogle);
       logoutBtn.addEventListener("click", logout);
       mainMenuButton.addEventListener("click", toggleMainMenu);
-      document.getElementById("goAreaLookup").addEventListener("click", focusAreaLookup);
+      document.getElementById("goAreaLookup").addEventListener("click", function () {
+        hideIntroSteps();
+        hideHomeNews();
+        focusAreaLookup();
+      });
       document.getElementById("homeWorkflowLookup").addEventListener("click", focusAreaLookup);
 
       function focusAreaLookup() {
@@ -3779,7 +3785,7 @@
 
       async function requestArea(params) {
         setBusy(true);
-        showLoading();
+        if (!resultsEl.querySelector(".map-card")) showLoading();
         try {
           var url = new URL(API_PATH, window.location.origin);
           Object.keys(params).forEach(function (key) {
@@ -4131,6 +4137,9 @@
       function setBusy(isBusy) {
         searchBtn.disabled = isBusy;
         floorBtn.disabled = isBusy;
+        floorSelect.disabled = isBusy;
+        var details = resultsEl.querySelector(".lookup-details");
+        if (details) details.inert = isBusy;
       }
 
       function setStatus(message, type) {
@@ -4449,19 +4458,17 @@
       }
 
       function renderSummary(data) {
-        resultsEl.innerHTML = [
-          renderAddress(data),
+        renderLookupResult(data, [
           '<section class="section"><h2 class="section-title">층 목록</h2>',
           renderFloorChips(data.floors || []),
           '</section>'
-        ].join("");
+        ].join(""));
         bindFloorChips();
       }
 
       function renderFloor(data) {
         if (data.input && data.input.floor) setFloorSelectValue(data.input.floor);
-        resultsEl.innerHTML = [
-          renderAddress(data),
+        renderLookupResult(data, [
           '<section class="section"><h2 class="section-title">층 정보</h2>',
           renderResultSummary(data),
           renderFloorItems(data.floor_items || []),
@@ -4474,7 +4481,7 @@
           data.ho_list_note ? '<div class="note">' + esc(data.ho_list_note) + '</div>' : '',
           '</section>',
           renderFieldRequestMount()
-        ].join("");
+        ].join(""));
         bindHoChips();
         bindFlowActions(data);
         mountFieldCreateBlock(data);
@@ -4483,8 +4490,7 @@
       function renderHoBreakdown(data) {
         if (data.input && data.input.floor) setFloorSelectValue(data.input.floor);
         var floorData = currentFloorData(data.input && data.input.floor);
-        resultsEl.innerHTML = [
-          renderAddress(data),
+        renderLookupResult(data, [
           '<section class="section"><h2 class="section-title">면적 합계 <span>' + esc((data.input && data.input.ho ? data.input.ho : hoInput.value) + "호") + '</span></h2>',
           renderResultSummary(data),
           isEmbedMode ? renderSum(data.sum || {}) : "",
@@ -4497,7 +4503,7 @@
           '</section>',
           renderStickyHoList(floorData, data.input && data.input.ho),
           renderFieldRequestMount()
-        ].join("");
+        ].join(""));
         bindHoChips();
         bindFlowActions(data);
         mountFieldCreateBlock(data);
@@ -4506,8 +4512,7 @@
       function renderFallback(data) {
         if (data.input && data.input.floor) setFloorSelectValue(data.input.floor);
         var floorData = currentFloorData(data.input && data.input.floor);
-        resultsEl.innerHTML = [
-          renderAddress(data),
+        renderLookupResult(data, [
           '<section class="section"><h2 class="section-title">면적 결과 <span>' + esc((data.input && data.input.ho ? data.input.ho : hoInput.value) + "호") + '</span></h2>',
           renderResultSummary(data),
           isEmbedMode ? renderSum(data.sum || {}) : "",
@@ -4517,7 +4522,7 @@
           '</section>',
           renderStickyHoList(floorData, data.input && data.input.ho),
           renderFieldRequestMount()
-        ].join("");
+        ].join(""));
         bindHoChips();
         bindFlowActions(data);
         mountFieldCreateBlock(data);
@@ -4551,15 +4556,31 @@
 
 
 
+      function renderLookupResult(data, detailsHtml) {
+        var map = resultsEl.querySelector(".map-card");
+        var details = resultsEl.querySelector(".lookup-details");
+        if (map && details && map.dataset.mapAddress === mapAddress(data)) {
+          // Keep the live map attached so Kakao retains its tiles, zoom and center.
+          var source = resultsEl.querySelector(".result-source");
+          if (source) source.outerHTML = renderResultSource(data);
+          details.innerHTML = detailsHtml;
+        } else {
+          resultsEl.innerHTML = renderAddress(data) + '<div class="lookup-details">' + detailsHtml + '</div>';
+        }
+      }
+
       function renderAddress(data) {
+        return renderAddressSection(data) + renderMapShell(data);
+      }
+
+      function renderAddressSection(data) {
         return [
           '<section class="section"><h2 class="section-title">주소</h2><div class="meta-grid">',
           box("도로명", data.road || "-"),
           box("지번", data.jibun || "-"),
           '</div>',
           isEmbedMode ? "" : renderResultSource(data),
-          '</section>',
-          renderMapShell(data)
+          '</section>'
         ].join("");
       }
 
@@ -4583,10 +4604,10 @@
       }
 
       function renderMapShell(data) {
-        var address = data.road || data.jibun || data.address || "";
+        var address = mapAddress(data);
         if (!address || address === "-") return "";
         return [
-          '<section class="section map-card">',
+          '<section class="section map-card" data-map-address="' + escAttr(address) + '">',
           '<h2 class="section-title">지도</h2>',
           '<div class="map-canvas" id="kakaoMap"></div>',
           '<div class="map-actions">',
@@ -5386,6 +5407,8 @@
 
       function selectSideView(view) {
         closeMainMenu();
+        hideIntroSteps();
+        hideHomeNews();
         if ((view === "adminProviders" || view === "adminOps" || view === "adminInquiries") && !state.isAdmin) view = "notes";
         if (view === "providerHome" && providerHomeMenu && providerHomeMenu.hidden) view = "notes";
         workspaceEl.classList.add("side-open");
@@ -7147,7 +7170,7 @@
         var selected = (items || []).filter(function (item) {
           return ["industry", "support", "facility", "aircon"].indexOf(item.category) !== -1;
         }).slice(0, 3);
-        if (!selected.length) {
+        if (!selected.length || isEmbedMode || introSteps.hidden) {
           homeNewsPanel.hidden = true;
           return;
         }
@@ -7572,15 +7595,17 @@
       async function renderMap(data) {
         var mapEl = document.getElementById("kakaoMap");
         var status = document.getElementById("mapStatus");
-        if (!mapEl) return;
+        if (!mapEl || mapEl.dataset.mapStarted) return;
 
-        var address = data.road || data.jibun || data.address || "";
+        var address = mapAddress(data);
         if (!address) {
           if (status) status.textContent = "표시할 주소가 없습니다.";
           return;
         }
 
+        mapEl.dataset.mapStarted = "true";
         var ready = await loadKakaoMaps();
+        if (!mapEl.isConnected) return;
         if (!ready) {
           if (status) status.textContent = "카카오맵 키를 설정하면 앱 안에서 지도를 볼 수 있습니다.";
           return;
@@ -7588,6 +7613,7 @@
 
         var geocoder = new window.kakao.maps.services.Geocoder();
         geocoder.addressSearch(address, function (result, stateCode) {
+          if (!mapEl.isConnected) return;
           if (stateCode !== window.kakao.maps.services.Status.OK || !result.length) {
             if (status) status.textContent = "주소 좌표를 찾지 못했습니다.";
             return;
@@ -7599,6 +7625,10 @@
           new window.kakao.maps.InfoWindow({ content: '<div style="padding:6px 8px;font-size:12px;white-space:nowrap;">' + esc(address) + '</div>' }).open(state.map, state.marker);
           if (status) status.textContent = address;
         });
+      }
+
+      function mapAddress(data) {
+        return data.road || data.jibun || data.address || "";
       }
 
       function kakaoSearchUrl(address) {
