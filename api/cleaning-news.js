@@ -1,5 +1,10 @@
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_ITEMS = 24;
+const FEED_TIMEOUT_MS = 5000;
+const publisherFeeds = [
+  "https://www.newsis.com/RSS/economy.xml",
+  "https://www.newsis.com/RSS/industry.xml"
+];
 
 let cachedAt = 0;
 let cachedPayload = null;
@@ -57,14 +62,24 @@ module.exports = async (request, response) => {
   }
 
   try {
-    const feeds = await Promise.allSettled(queries.map(fetchFeed));
+    const feeds = await Promise.allSettled([
+      ...publisherFeeds.map(fetchPublisherFeed),
+      ...queries.map(fetchFeed)
+    ]);
     const items = feeds
       .flatMap((result) => result.status === "fulfilled" ? result.value : [])
       .filter(Boolean);
-    const normalized = dedupeAndSort(items).slice(0, MAX_ITEMS);
+    const sorted = dedupeAndSort(items);
+    const normalized = sorted.slice(0, MAX_ITEMS);
+    const recentIllustrated = sorted.find((item) =>
+      item.image_url && Date.now() - Date.parse(item.published_at) <= 7 * 86400000
+    );
+    if (recentIllustrated && !normalized.some((item) => item.image_url)) {
+      normalized[normalized.length - 1] = recentIllustrated;
+    }
     const payload = {
       ok: true,
-      source: "Google News RSS",
+      source: "Google News RSS / 언론사 RSS",
       updated_at: new Date().toISOString(),
       items: normalized
     };
@@ -86,38 +101,84 @@ async function fetchFeed(query) {
   const url = "https://news.google.com/rss/search?q=" +
     encodeURIComponent(keyword + " when:30d") +
     "&hl=ko&gl=KR&ceid=KR:ko";
+  return extractItems(await fetchFeedXml(url), keyword, query.category || "industry");
+}
+
+async function fetchPublisherFeed(url) {
+  return extractItems(await fetchFeedXml(url), "", "", "뉴시스", url);
+}
+
+async function fetchFeedXml(url) {
   const result = await fetch(url, {
+    signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
     headers: {
       "User-Agent": "EstimateNote/1.0 (+https://area.happycleaning.co.kr)"
     }
   });
   if (!result.ok) throw new Error("RSS fetch failed: " + result.status);
-  const xml = await result.text();
-  return extractItems(xml, keyword, query.category || "industry");
+  return result.text();
 }
 
-function extractItems(xml, query, category) {
-  const matches = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+function extractItems(xml, query, category, publisher, feedUrl) {
+  const matches = xml.match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || [];
   return matches.map((itemXml) => {
     const title = cleanText(readTag(itemXml, "title"));
     const rawLink = cleanText(readTag(itemXml, "link"));
-    const description = cleanText(readTag(itemXml, "description"));
+    const rawDescription = readTag(itemXml, "description");
+    const description = cleanText(rawDescription);
     const pubDate = cleanText(readTag(itemXml, "pubDate"));
-    const source = cleanText(readTag(itemXml, "source"));
+    const source = publisher || cleanText(readTag(itemXml, "source"));
     const link = sanitizeLink(rawLink);
 
-    if (!title || !link) return null;
+    const publishedAt = toIsoDate(pubDate);
+    const itemCategory = category || publisherCategory(title, description);
+    if (!title || !link || !itemCategory) return null;
+    if (publisher && (!publishedAt || Date.now() - Date.parse(publishedAt) > 30 * 86400000)) return null;
     const news = {
       title: trimText(title, 120),
       link,
       source: source || parseSource(title) || "Google News",
-      published_at: toIsoDate(pubDate),
+      published_at: publishedAt,
       summary: trimText(description, 150),
       keyword: query,
-      category
+      category: itemCategory,
+      image_url: extractThumbnail(itemXml, rawDescription, link, feedUrl)
     };
     return isRelevantNews(news) ? news : null;
   }).filter(Boolean);
+}
+
+function publisherCategory(title, description) {
+  const text = [title, description].join(" ");
+  if (/에어컨\s*(?:청소|세척)|냉난방기\s*(?:청소|세척)/.test(text)) return "aircon";
+  if (/소상공인|자영업자|정책자금/.test(text)) return "support";
+  if (/미화|시설\s*관리|환경\s*정비/.test(text)) return "facility";
+  return /청소\s*(?:업체|용역|서비스)|입주\s*청소|정기\s*청소|사무실\s*청소/.test(text) ? "industry" : "";
+}
+
+function tagAttribute(tag, attribute) {
+  const pattern = new RegExp("\\s" + attribute + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", "i");
+  const match = tag.match(pattern);
+  return match ? decodeXml(match[1] || match[2]) : "";
+}
+
+function extractThumbnail(itemXml, description, articleUrl, feedUrl) {
+  const media = itemXml.match(/<(?:media:thumbnail|media:content|enclosure)\b[^>]*>/gi) || [];
+  const images = description.match(/<img\b[^>]*>/gi) || [];
+  const candidates = media.filter((tag) => {
+    const type = tagAttribute(tag, "type");
+    const medium = tagAttribute(tag, "medium");
+    return (!type || type.startsWith("image/")) && (!medium || medium === "image");
+  }).map((tag) => tagAttribute(tag, "url"));
+  candidates.push(...images.map((tag) => tagAttribute(tag, "data-src") || tagAttribute(tag, "src")));
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate, articleUrl || feedUrl);
+      if (url.protocol === "https:" && !url.username && !url.password && url.href.length <= 2048) return url.href;
+    } catch {}
+  }
+  return "";
 }
 
 function isRelevantNews(item) {
@@ -204,17 +265,61 @@ function parseSource(title) {
 }
 
 function dedupeAndSort(items) {
-  const seen = new Set();
-  return items
-    .filter((item) => {
-      const key = (item.link || item.title || "").toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
+  const byTitle = new Map();
+  const byLink = new Map();
+  const unique = [];
+  for (const item of items) {
+    const story = storySignature(item);
+    const key = story.title.text;
+    const existing = byLink.get(item.link) || byTitle.get(key) ||
+      unique.find((entry) => isSameStory(entry.story, story));
+    const result = existing || { item, story };
+    if (!existing) unique.push(result);
+    else if (!existing.item.image_url && item.image_url) existing.item.image_url = item.image_url;
+    byTitle.set(key, result);
+    byLink.set(item.link, result);
+  }
+  return unique.map((entry) => entry.item)
     .sort((a, b) => {
       const left = Date.parse(a.published_at || "") || 0;
       const right = Date.parse(b.published_at || "") || 0;
       return right - left;
     });
+}
+
+function storySignature(item) {
+  const suffix = " - " + item.source;
+  const rawTitle = item.title.endsWith(suffix) ? item.title.slice(0, -suffix.length) : item.title;
+  const title = rawTitle.replace(/^(?:\s*\[(?:속보|단독|종합)\])+/u, "");
+  return {
+    title: phraseSignature(title),
+    summary: phraseSignature(item.summary),
+    numbers: [...title.matchAll(/\d[\d,.]*/g)].map(([number]) => number.replace(/,/g, "")).sort().join("|"),
+    time: Date.parse(item.published_at || "")
+  };
+}
+
+function phraseSignature(value) {
+  const text = String(value || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const grams = new Set();
+  for (let i = 0; i <= text.length - 3; i++) grams.add(text.slice(i, i + 3));
+  return { text, grams };
+}
+
+function phraseSimilarity(left, right) {
+  if (!left.grams.size || !right.grams.size) return 0;
+  let common = 0;
+  for (const gram of left.grams) {
+    if (right.grams.has(gram)) common++;
+  }
+  return (2 * common) / (left.grams.size + right.grams.size);
+}
+
+function isSameStory(left, right) {
+  if (!Number.isFinite(left.time) || !Number.isFinite(right.time) ||
+      Math.abs(left.time - right.time) > 3 * 86400000 || left.numbers !== right.numbers) return false;
+  const titleSimilarity = phraseSimilarity(left.title, right.title);
+  if (Math.min(left.title.text.length, right.title.text.length) >= 18 && titleSimilarity >= 0.86) return true;
+  return titleSimilarity >= 0.45 && Math.min(left.summary.text.length, right.summary.text.length) >= 65 &&
+    phraseSimilarity(left.summary, right.summary) >= 0.93;
 }
