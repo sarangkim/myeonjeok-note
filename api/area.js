@@ -1,4 +1,4 @@
-const BUILD = "2026-11-11-MYEONJEOK-NOTE-03";
+const BUILD = "2026-12-01-MYEONJEOK-NOTE-01";
 const BLD_PAGE_SIZE = 100;
 const MAX_PAGES = 100;
 const BLD_PAGE_CONCURRENCY = 2;
@@ -519,13 +519,13 @@ function normalizeFloor(s) {
   return m ? String(Number(m[0])) : "";
 }
 
-function parseFloorInput(s) {
-  const raw = String(s || "").trim();
-  const no = normalizeFloor(raw);
-  let gb = null;
-  if (raw.includes("지하") || /^B/i.test(raw)) gb = "지하";
-  if (raw.includes("지상") || /^F/i.test(raw)) gb = "지상";
-  return { gb, no, key: gb && no ? `${gb}:${no}` : no };
+function parseFloorInput(value) {
+  const raw = String(value || "").trim().replace(/−/g, "-");
+  const number = normalizeFloor(raw);
+  if (!number) return { gb: null, no: "", key: "" };
+  const gb = /지하|^B/i.test(raw) || Number(number) < 0 ? "지하" : "지상";
+  const no = String(Math.abs(Number(number)));
+  return { gb, no, key: `${gb}:${no}` };
 }
 
 function floorGbFromItem(it) {
@@ -539,9 +539,9 @@ function floorGbFromItem(it) {
 
 function sameFloorItem(item, floor) {
   const spec = typeof floor === "object" ? floor : parseFloorInput(floor);
-  if (String(normalizeFloor(item.flrNo || "")) !== String(spec.no || "")) return false;
-  if (!spec.gb) return true;
-  return floorGbFromItem(item) === spec.gb;
+  const number = normalizeFloor(item.flrNo);
+  if (!number || !spec.no || String(Math.abs(Number(number))) !== spec.no) return false;
+  return !spec.gb || floorGbFromItem(item) === spec.gb;
 }
 
 function expandHoRange(hoNm) {
@@ -612,11 +612,12 @@ function findRowsByFloorAndHoList(items, floor, hoNorms) {
 function buildFloorList(flrItems) {
   const map = new Map();
   for (const it of flrItems || []) {
-    const no = normalizeFloor(it.flrNo || "");
-    if (!no) continue;
+    const number = normalizeFloor(it.flrNo);
+    if (!number) continue;
+    const no = String(Math.abs(Number(number)));
     const gb = floorGbFromItem(it) || "지상";
     const key = `${gb}:${no}`;
-    if (!map.has(key)) map.set(key, { gb, no: String(no), key, label: `${gb} ${no}층` });
+    if (!map.has(key)) map.set(key, { gb, no, key, label: `${gb} ${no}층` });
   }
   return [...map.values()].sort((a, b) => {
     if (a.gb !== b.gb) return a.gb === "지하" ? -1 : 1;
