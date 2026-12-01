@@ -3074,6 +3074,24 @@
     .app-layout:has(.desktop-nav:not([hidden])) .workspace {
       scroll-margin-top: 76px;
     }
+    .quote-table td { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .quote-table th { width: 28%; }
+    @media (max-width: 520px) {
+      .quote-edit-grid { grid-template-columns: minmax(0, 1fr); }
+      .quote-sheet { padding: 14px; }
+      .quote-total { flex-wrap: wrap; }
+    }
+  </style>
+  <style id="quoteAppearanceStyles">
+    .quote-sheet[data-font="sans"] { font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    .quote-sheet[data-font="serif"] { font-family: Batang, "AppleMyungjo", "Noto Serif KR", serif; }
+    .quote-sheet[data-template="navy"] .quote-head { border-color: #203b64; color: #203b64; }
+    .quote-sheet[data-template="navy"] .quote-table th { background: #eaf0fb; color: #203b64; }
+    .quote-sheet[data-template="navy"] .quote-total { background: #edf3fd; border-color: #345784; color: #203b64; }
+    .quote-sheet[data-template="plain"] .quote-head { border-color: #333; }
+    .quote-sheet[data-template="plain"] .quote-table th { background: #f3f3f3; color: #222; }
+    .quote-sheet[data-template="plain"] .quote-total { border: 1px solid #333; border-radius: 0; }
+    @media print { .quote-sheet { print-color-adjust: exact; } }
   </style>
 </head>
 <body>
@@ -3148,7 +3166,7 @@
     <div class="app-layout">
       <div class="desktop-nav" id="desktopNav" hidden></div>
       <div class="app-content">
-    <div class="home-entry">
+    <div class="home-entry" id="lookupEntry">
     <section class="section partner-heading" id="partnerHeading" hidden>
       <h1 id="partnerName">업체 견적</h1>
       <p class="note" id="partnerPageStatus" role="status">업체 정보를 확인하고 있습니다.</p>
@@ -3412,22 +3430,40 @@
               <p id="inquiryContextMemo">상담 메모를 불러오는 중입니다.</p>
             </div>
             <div class="quote-preview" id="quotePreview" hidden>
-              <div class="quote-edit-grid">
+              <div class="quote-edit-grid" id="quoteEditFields">
                 <label>
                   견적서 제목
-                  <input id="quoteTitleInput" type="text" value="청소 견적서">
+                  <input id="quoteTitleInput" type="text" data-quote-field="title">
                 </label>
+                <label>견적일 <input type="date" id="quoteDateInput" data-quote-field="date"></label>
+                <label>견적 업체 <input type="text" id="quoteCompanyInput" data-quote-field="company"></label>
+                <label>담당자 <input type="text" id="quoteManagerInput" data-quote-field="manager"></label>
+                <label>연락처 <input type="tel" id="quotePhoneInput" data-quote-field="phone"></label>
+                <label>현장 주소 <input type="text" id="quoteAddressInput" data-quote-field="address"></label>
+                <label>청소 종류 <input type="text" id="quoteServiceInput" data-quote-field="service"></label>
+                <label>면적 <input type="text" id="quoteAreaInput" data-quote-field="area"></label>
+                <label class="quote-wide">추가사항 <textarea id="quoteExtraInput" data-quote-field="extra" rows="2"></textarea></label>
                 <label>
                   견적 금액
-                  <input id="quoteAmountInput" type="text" placeholder="예: 60만원 또는 56만원 ~ 72만원">
+                  <input id="quoteAmountInput" type="text" data-quote-field="amount" placeholder="예: 60만원 또는 56만원 ~ 72만원">
                 </label>
                 <label>
                   부가세 문구
-                  <input id="quoteTaxInput" type="text" value="부가세 별도" placeholder="예: 부가세 별도 / 부가세 포함">
+                  <input id="quoteTaxInput" type="text" data-quote-field="tax" placeholder="예: 부가세 별도 / 부가세 포함">
                 </label>
                 <label class="quote-wide">
                   견적 내용
-                  <textarea id="quoteMemoInput" placeholder="견적서에 넣을 작업 범위, 특이사항, 포함/제외 항목을 수정할 수 있습니다."></textarea>
+                  <textarea id="quoteMemoInput" data-quote-field="memo" rows="4"></textarea>
+                </label>
+                <label>견적서 서식
+                  <select id="quoteTemplateInput" data-quote-field="template">
+                    <option value="classic">기본</option><option value="navy">네이비</option><option value="plain">흑백</option>
+                  </select>
+                </label>
+                <label>서체
+                  <select id="quoteFontInput" data-quote-field="font">
+                    <option value="sans">고딕</option><option value="serif">명조</option>
+                  </select>
                 </label>
               </div>
               <label class="quote-upload">
@@ -3672,6 +3708,7 @@
       var workspaceEl = document.getElementById("workspace");
       var workspaceResizer = document.getElementById("workspaceResizer");
       var resultsEl = document.getElementById("results");
+      var lookupEntry = document.getElementById("lookupEntry");
       var noteList = document.getElementById("noteList");
       var emptyNote = document.getElementById("emptyNote");
       var memoInput = document.getElementById("memo");
@@ -3717,10 +3754,8 @@
       var makeQuoteBtn = document.getElementById("makeQuoteBtn");
       var printQuoteBtn = document.getElementById("printQuoteBtn");
       var quotePreview = document.getElementById("quotePreview");
-      var quoteTitleInput = document.getElementById("quoteTitleInput");
-      var quoteAmountInput = document.getElementById("quoteAmountInput");
-      var quoteTaxInput = document.getElementById("quoteTaxInput");
-      var quoteMemoInput = document.getElementById("quoteMemoInput");
+      var quoteEditFields = document.getElementById("quoteEditFields");
+      var quoteFields = Array.from(quoteEditFields.querySelectorAll("[data-quote-field]"));
       var quoteLogoInput = document.getElementById("quoteLogoInput");
       var quoteStampInput = document.getElementById("quoteStampInput");
       var quoteSheet = document.getElementById("quoteSheet");
@@ -3884,10 +3919,11 @@
       calculateEstimateBtn.addEventListener("click", renderEstimate);
       makeQuoteBtn.addEventListener("click", function () { renderQuotePreview(true); });
       printQuoteBtn.addEventListener("click", printQuote);
-      quoteTitleInput.addEventListener("input", function () { if (!quotePreview.hidden) renderQuotePreview(); });
-      quoteAmountInput.addEventListener("input", function () { if (!quotePreview.hidden) renderQuotePreview(); });
-      quoteTaxInput.addEventListener("input", function () { if (!quotePreview.hidden) renderQuotePreview(); });
-      quoteMemoInput.addEventListener("input", function () { if (!quotePreview.hidden) renderQuotePreview(); });
+      quoteEditFields.addEventListener("input", function (event) {
+        if (!event.target.dataset.quoteField) return;
+        event.target.dataset.edited = "true";
+        if (!quotePreview.hidden) renderQuotePreview();
+      });
       quoteLogoInput.addEventListener("change", handleQuoteLogoUpload);
       quoteStampInput.addEventListener("change", handleQuoteStampUpload);
       estimateTypeInput.addEventListener("change", function () {
@@ -4441,7 +4477,7 @@
           hideHomeNews();
           remember(data, "층 목록");
           setCurrentResult(data);
-          selectSideView("estimate");
+          if (!lookupEntry.hidden) selectSideView("estimate");
           prefillFieldRequest(data);
           renderMap(data);
           setStatus((data.floors || []).length ? "층 목록을 불러왔습니다." : "공공데이터에서 조회된 층 목록이 없습니다. 주소 표기를 바꿔 다시 조회해보세요.", (data.floors || []).length ? "" : "warn");
@@ -4463,7 +4499,7 @@
           hideHomeNews();
           remember(data, "층");
           setCurrentResult(data);
-          selectSideView("estimate");
+          if (!lookupEntry.hidden) selectSideView("estimate");
           prefillFieldRequest(data);
           renderMap(data);
           setStatus("층 정보를 불러왔습니다.");
@@ -4508,7 +4544,7 @@
           hideHomeNews();
           remember(data, ho ? "호" : "층");
           setCurrentResult(data);
-          selectSideView("estimate");
+          if (!lookupEntry.hidden) selectSideView("estimate");
           prefillFieldRequest(data);
           renderMap(data);
           setStatus("조회가 완료되었습니다.");
@@ -4533,16 +4569,11 @@
       }
 
       function setFloorSelectValue(value) {
-        if (!value) return;
-        floorSelect.value = value;
-        if (floorSelect.value) return;
-        var wantNo = normalizeFloor(value);
-        if (!wantNo) return;
-        var options = Array.prototype.slice.call(floorSelect.options || []);
-        var match = options.find(function (option) {
-          return normalizeFloor(option.value) === wantNo;
-        });
-        if (match) floorSelect.value = match.value;
+        var key = apiFloorValue(value);
+        if (!key) return;
+        var options = Array.prototype.slice.call(floorSelect.options);
+        var match = options.find(function (option) { return apiFloorValue(option.value) === key; });
+        floorSelect.value = match ? match.value : "";
       }
 
       function setBusy(isBusy) {
@@ -4564,7 +4595,7 @@
       }
 
       function updateWorkspaceLayout() {
-        var hasResults = !!(resultsEl && resultsEl.children.length);
+        var hasResults = !resultsEl.hidden && resultsEl.children.length > 0;
         workspaceEl.classList.toggle("no-results", !hasResults);
         updateAdVisibility();
         observeRevealCards();
@@ -4572,7 +4603,7 @@
 
       function updateAdVisibility() {
         if (!topAdSlot) return;
-        var hasResults = !!(resultsEl && resultsEl.children.length);
+        var hasResults = !resultsEl.hidden && resultsEl.children.length > 0;
         var canShow = hasResults && topAdSlot.dataset.loaded === "true";
         topAdSlot.hidden = !canShow;
         if (canShow) pushTopAd();
@@ -5572,6 +5603,7 @@
           var previousUserId = state.authSession && state.authSession.user.id;
           state.authSession = session;
           if (previousUserId !== (session && session.user.id)) {
+            resetQuoteDraft();
             state.profile = null;
             state.profileStats = null;
             state.isAdmin = false;
@@ -5658,6 +5690,7 @@
 
       async function logout() {
         if (state.supabaseClient) await state.supabaseClient.auth.signOut();
+        resetQuoteDraft();
         state.authSession = null;
         state.profile = null;
         state.profileStats = null;
@@ -5848,6 +5881,9 @@
         var isAdminOps = view === "adminOps";
         var isAdminInquiries = view === "adminInquiries";
         var isAdminProviders = view === "adminProviders";
+        lookupEntry.hidden = !isEstimate;
+        resultsEl.hidden = !isEstimate;
+        updateWorkspaceLayout();
         notesPanel.hidden = !isNotes;
         providerHomePanel.hidden = !isProviderHome;
         estimatePanel.hidden = !isEstimate;
@@ -5925,8 +5961,7 @@
         updateQuoteControls();
         if (!estimate.ok) {
           estimateResult.innerHTML = '<div class="note">' + esc(estimate.message) + '</div>';
-          quotePreview.hidden = true;
-          printQuoteBtn.hidden = true;
+          if (!quotePreview.hidden) renderQuotePreview();
           return;
         }
 
@@ -5947,57 +5982,77 @@
           return;
         }
         var estimate = calculateEstimate();
-        if (!estimate.ok) {
-          estimateResult.innerHTML = '<div class="note">' + esc(estimate.message) + '</div>';
-          quotePreview.hidden = true;
-          printQuoteBtn.hidden = true;
-          return;
-        }
-
-        quoteAmountInput.placeholder = "예: " + formatWonRange(estimate.low, estimate.high);
-        if (!quoteMemoInput.value.trim()) quoteMemoInput.placeholder = estimate.lines.join("\n");
-        quoteSheet.innerHTML = quoteHtml(estimate);
+        var draft = readQuoteDraft(estimate);
+        quoteSheet.dataset.template = draft.template;
+        quoteSheet.dataset.font = draft.font;
+        quoteSheet.innerHTML = quoteHtml(draft);
         quotePreview.hidden = false;
         printQuoteBtn.hidden = false;
         if (shouldScroll) quotePreview.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
-      function quoteHtml(estimate) {
+      function readQuoteDraft(estimate) {
         var profile = state.profile || {};
         var result = state.currentResult || {};
-        var address = result.road || result.jibun || addressInput.value.trim() || "-";
+        var address = result.road || result.jibun || addressInput.value.trim();
         var floor = result.input && result.input.floor ? result.input.floor : (floorSelect.value || "");
         var ho = result.input && result.input.ho ? result.input.ho : (hoInput.value.trim() || "");
         var area = estimateAreaInput.value || estimateAreaFromResult(result) || "";
-        var company = profile.company_name || "업체명";
-        var manager = profile.display_name || "";
-        var phone = profile.phone || "";
+        var defaults = {
+          title: "청소 견적서",
+          date: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", dateStyle: "short" }).format(new Date()),
+          company: profile.company_name || "",
+          manager: profile.display_name || "",
+          phone: profile.phone || "",
+          address: [address, floor ? formatFloorLabel(floor) : "", ho ? ho.replace(/호$/, "") + "호" : ""].filter(Boolean).join(" / "),
+          service: estimate.label || estimateTypeInput.options[estimateTypeInput.selectedIndex].text,
+          area: area ? area + "평" : "",
+          extra: estimateNotesInput.value.trim(),
+          amount: estimate.ok ? formatWonRange(estimate.low, estimate.high) : "",
+          tax: "부가세 별도",
+          memo: estimate.ok ? estimate.lines.join("\n") : "",
+          template: "classic",
+          font: "sans"
+        };
+        var draft = {};
+        quoteFields.forEach(function (field) {
+          var key = field.dataset.quoteField;
+          if (!field.dataset.edited && field.value !== defaults[key]) field.value = defaults[key];
+          draft[key] = field.value.trim();
+        });
+        return draft;
+      }
+
+      function resetQuoteDraft() {
+        quoteFields.forEach(function (field) { delete field.dataset.edited; });
+        quotePreview.hidden = true;
+        printQuoteBtn.hidden = true;
+        quoteSheet.replaceChildren();
+      }
+
+      function quoteHtml(draft) {
         var logo = quoteLogoSrc();
         var stamp = localStorage.getItem("estimateNoteQuoteStamp") || "";
-        var title = quoteTitleInput.value.trim() || "청소 견적서";
-        var amount = quoteAmountInput.value.trim() || formatWonRange(estimate.low, estimate.high);
-        var taxText = quoteTaxInput.value.trim();
-        var amountText = taxText ? amount + " (" + taxText + ")" : amount;
-        var memo = quoteMemoInput.value.trim() || estimate.lines.join("\n");
+        var amountText = draft.amount && draft.tax ? draft.amount + " (" + draft.tax + ")" : draft.amount || "-";
         var details = [
-          ["견적일", new Date().toLocaleDateString("ko-KR")],
-          ["견적 업체", company],
-          ["담당자", manager || "-"],
-          ["연락처", phone || "-"],
-          ["현장 주소", [address, floor, ho].filter(Boolean).join(" / ")],
-          ["청소 종류", estimate.label],
-          ["면적", area ? area + "평" : "-"],
-          ["추가사항", estimateNotesInput.value.trim() || "-"]
+          ["견적일", draft.date ? draft.date.split("-").map(Number).join(". ") + "." : ""],
+          ["견적 업체", draft.company],
+          ["담당자", draft.manager],
+          ["연락처", draft.phone],
+          ["현장 주소", draft.address],
+          ["청소 종류", draft.service],
+          ["면적", draft.area],
+          ["추가사항", draft.extra]
         ];
         return [
-          '<div class="quote-head"><img class="quote-logo" src="' + escAttr(logo) + '" alt=""><div><h3>' + esc(title) + '</h3></div></div>',
+          '<div class="quote-head"><img class="quote-logo" src="' + escAttr(logo) + '" alt=""><div><h3>' + esc(draft.title) + '</h3></div></div>',
           '<table class="quote-table"><tbody>',
-          details.map(function (row) { return '<tr><th>' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>'; }).join(""),
+          details.map(function (row) { return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1] || "-") + '</td></tr>'; }).join(""),
           '</tbody></table>',
-          '<div class="quote-section"><strong>견적 내용</strong><div>' + esc(memo).replace(/\n/g, "<br>") + '</div></div>',
+          draft.memo ? '<div class="quote-section"><strong>견적 내용</strong><div>' + esc(draft.memo).replace(/\n/g, "<br>") + '</div></div>' : "",
           '<div class="quote-total"><span>견적 금액</span><span>' + esc(amountText) + '</span></div>',
-          '<div class="note">본 견적은 입력값 기준의 예상 견적이며, 현장 상태와 작업 범위 확인 후 최종 금액이 달라질 수 있습니다. 상기 금액은 부가세 별도입니다.</div>',
-          '<div class="quote-stamp-row"><div><strong>' + esc(company) + '</strong><div>' + esc(manager || phone || "") + '</div></div><div class="quote-stamp">' + (stamp ? '<img src="' + escAttr(stamp) + '" alt="업체 도장">' : '<span>도장</span>') + '</div></div>'
+          '<div class="note">본 견적은 입력값 기준의 예상 견적이며, 현장 상태와 작업 범위 확인 후 최종 금액이 달라질 수 있습니다.</div>',
+          '<div class="quote-stamp-row"><div><strong>' + esc(draft.company) + '</strong><div>' + esc(draft.manager || draft.phone) + '</div></div><div class="quote-stamp">' + (stamp ? '<img src="' + escAttr(stamp) + '" alt="업체 도장">' : '<span>도장</span>') + '</div></div>'
         ].join("");
       }
 
@@ -6038,6 +6093,8 @@
           '.print-help{max-width:194mm;margin:0 auto 12px;padding:10px 12px;border:1px solid #b8e6f8;border-radius:10px;background:#eefaff;color:#0b4f77;font-size:10pt;font-weight:800}' +
           '@media screen{body{padding:14px;background:#eef8fc}.quote-sheet{padding:16px;border-radius:10px;box-shadow:0 12px 30px rgba(8,120,184,.14)}}' +
           '@media print{body{padding:0!important;background:#fff!important}.print-help{display:none!important}.quote-sheet{padding:0!important;border-radius:0!important;box-shadow:none!important}}' +
+          '.quote-table td{white-space:pre-wrap;overflow-wrap:anywhere}' +
+          document.getElementById("quoteAppearanceStyles").textContent +
           '</style></head><body><div class="print-help">PDF 저장 전에 인쇄 설정에서 머리글과 바닥글을 꺼주세요. 견적서 내용만 PDF에 담깁니다.</div>' + markup +
           '<script>(function(){function waitImages(){var images=Array.prototype.slice.call(document.images||[]);return Promise.all(images.map(function(img){if(img.complete)return Promise.resolve();return new Promise(function(resolve){img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});});}));}function waitFonts(){if(document.fonts&&document.fonts.ready)return document.fonts.ready.catch(function(){});return Promise.resolve();}function printReady(){Promise.resolve().then(waitFonts).then(waitImages).then(function(){setTimeout(function(){window.focus();window.print();},250);});}window.addEventListener("load",printReady);})();<\/script>' +
           '</body></html>';
@@ -6186,7 +6243,6 @@
         if (type === "office_regular") {
           price = regularOfficeMonthly(area, weeklyVisits) * floor.factor;
           optionTotal += bathrooms * 6000 + rooms * 3000 + regularEmployeeLoad(employees, weeklyVisits);
-          lines.push("월 정기청소는 면적이 커질수록 평당 단가를 낮추고, 방문 횟수는 상주 인건비를 넘지 않도록 완만하게 반영했습니다.");
           lines.push("주 방문 " + weeklyVisits + "회(월 약 " + monthlyVisits + "회), 근무 인원 " + employees + "명, 바닥재 " + floor.label + " 반영");
         } else if (type === "hospital_regular") {
           price = regularOfficeMonthly(area, weeklyVisits) * 1.14 * floor.factor;
@@ -8287,18 +8343,16 @@
       }
 
       function apiFloorValue(value) {
-        var spec = parseFloorInput(value);
-        if (!spec.no) return "";
-        return spec.gb === "지하" ? "-" + spec.no : spec.no;
+        return parseFloorInput(value).key;
       }
 
       function parseFloorInput(value) {
-        var raw = String(value || "").trim();
-        var no = normalizeFloor(raw);
-        var gb = null;
-        if (raw.indexOf("지하") !== -1 || /^B/i.test(raw)) gb = "지하";
-        if (raw.indexOf("지상") !== -1 || /^F/i.test(raw)) gb = "지상";
-        return { gb: gb, no: no, key: gb && no ? gb + ":" + no : no };
+        var raw = String(value || "").trim().replace(/−/g, "-");
+        var number = normalizeFloor(raw);
+        if (!number) return { gb: null, no: "", key: "" };
+        var gb = /지하|^B/i.test(raw) || Number(number) < 0 ? "지하" : "지상";
+        var no = String(Math.abs(Number(number)));
+        return { gb: gb, no: no, key: gb + ":" + no };
       }
 
       function floorGbFromItem(item) {
@@ -8311,9 +8365,9 @@
 
       function sameFloorItem(item, floor) {
         var spec = typeof floor === "object" ? floor : parseFloorInput(floor);
-        if (String(normalizeFloor(item.flrNo || "")) !== String(spec.no || "")) return false;
-        if (!spec.gb) return true;
-        return floorGbFromItem(item) === spec.gb;
+        var number = normalizeFloor(item.flrNo);
+        if (!number || !spec.no || String(Math.abs(Number(number))) !== spec.no) return false;
+        return !spec.gb || floorGbFromItem(item) === spec.gb;
       }
 
       function expandHoRange(hoNm) {
