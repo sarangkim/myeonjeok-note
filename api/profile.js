@@ -1,4 +1,5 @@
 const { isAdminUser, canReadPartnerInbox } = require("../lib/access");
+const { quoteDefaultsRequest, readSettings } = require("../lib/quote-defaults");
 
 const PROFILES_TABLE = "user_profiles";
 const APPLICATIONS_TABLE = "field_request_applications";
@@ -18,6 +19,10 @@ module.exports = async (req, res) => {
     assertSupabaseEnv();
     const user = await getAuthUser(req);
     if (!user) return res.status(401).json({ ok: false, message: "로그인이 필요합니다." });
+
+    if (req.query?.section === "business-info" || req.query?.section === "quote-defaults") {
+      return await handleBusinessSettings(req, res, user);
+    }
 
     if (req.method === "GET") {
       const profile = await getProfile(user);
@@ -91,6 +96,42 @@ module.exports = async (req, res) => {
     return res.status(500).json({ ok: false, message: toKoreanError(error) });
   }
 };
+
+async function handleBusinessSettings(req, res, user) {
+  const profile = await getProfile(user);
+  const admin = isAdminUser(user);
+  if (req.query.section === "business-info") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false });
+    if (!admin && profile.member_role !== "provider") return res.status(403).json({ ok: false, message: "업체 계정만 수정할 수 있습니다." });
+    const body = await readJson(req);
+    const changes = {
+      display_name: clamp(body.display_name, 80), company_name: clamp(body.company_name, 120),
+      phone: clamp(body.phone, 60), service_area: clamp(body.service_area, 160),
+      updated_at: new Date().toISOString(),
+    };
+    const rows = await supabaseRequest(`${PROFILES_TABLE}?user_id=eq.${encodeURIComponent(user.id)}&select=${PROFILE_COLUMNS}`, {
+      method: "PATCH", body: JSON.stringify(changes),
+    });
+    if (!rows.length) return res.status(409).json({ ok: false, message: "계정 메뉴에서 먼저 프로필을 등록해주세요." });
+    return res.status(200).json({ ok: true, profile: { ...normalizeProfileDefaults(rows[0]), avatar_url: getAvatarUrl(user) } });
+  }
+
+  if (!admin && (profile.member_role !== "provider" || profile.provider_status !== "approved")) {
+    return res.status(403).json({ ok: false, message: "승인된 업체 계정만 견적서 기본 설정을 사용할 수 있습니다." });
+  }
+  if (req.method === "GET") {
+    return res.status(200).json({ ok: true, settings: await quoteDefaultsRequest(supabaseBaseUrl(), user.id) });
+  }
+  if (req.method !== "POST") return res.status(405).json({ ok: false });
+  let settings;
+  try {
+    settings = readSettings(await readJson(req));
+  } catch (error) {
+    return res.status(400).json({ ok: false, message: error.message });
+  }
+  await quoteDefaultsRequest(supabaseBaseUrl(), user.id, settings);
+  return res.status(200).json({ ok: true, settings });
+}
 
 function supabaseBaseUrl() {
   return String(process.env.SUPABASE_URL || "")

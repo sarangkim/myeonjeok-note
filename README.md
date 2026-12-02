@@ -22,6 +22,10 @@
 - `GOOGLE_ADSENSE_CLIENT`: Google AdSense 게시자 ID (`ca-pub-...`)
 - `GOOGLE_ADSENSE_SLOT_TOP`: 검색창 아래 상단 광고 단위 슬롯 ID
 
+### 업체 견적서 기본 설정
+
+Supabase Storage에 `provider-quote-defaults` 비공개 버킷을 만들고, 허용 형식을 `application/json`, 파일 크기 상한을 1MiB로 설정합니다. 접근은 로그인한 업체를 확인하는 서버 API를 통해 이루어집니다. 업체명·담당자·연락처·서비스 지역은 기존 프로필에 저장합니다.
+
 ## 로컬 실행
 
 ```bash
