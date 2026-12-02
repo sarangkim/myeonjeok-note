@@ -3074,6 +3074,26 @@
     .app-layout:has(.desktop-nav:not([hidden])) .workspace {
       scroll-margin-top: 76px;
     }
+    .business-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; padding:20px; border-radius:16px; background:#152741; color:#fff; }
+    .business-heading h2, .business-heading p { margin:0; }
+    .business-heading p { margin-top:6px; color:#d5e4fa; }
+    .business-form { display:grid; gap:16px; margin-top:16px; padding:clamp(14px, 3vw, 24px); border:1px solid #dce7f5; border-radius:16px; background:#fff; box-shadow:0 7px 22px rgba(18, 41, 76, .08); }
+    .business-form h3, .business-form p { margin:0; }
+    .business-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
+    .business-fields label { display:grid; gap:6px; align-content:start; min-width:0; }
+    .business-wide { grid-column:1 / -1; }
+    .business-form fieldset { border:0; padding:0; margin:0; min-width:0; }
+    .business-asset { min-width:0; padding:12px; border:1px solid #dce7f5; border-radius:10px; }
+    .business-asset input { width:100%; }
+    .business-asset img { display:block; width:80px; height:64px; margin-top:8px; object-fit:contain; }
+    .business-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .business-summary { margin-bottom:14px; }
+    .quote-footer { white-space:pre-wrap; overflow-wrap:anywhere; }
+    @media (max-width:640px) {
+      .business-fields { grid-template-columns:minmax(0, 1fr); }
+      .business-actions { position:sticky; bottom:0; z-index:1; padding-block:8px; background:#fff; }
+      .business-actions button { width:100%; }
+    }
     .quote-table td { overflow-wrap: anywhere; white-space: pre-wrap; }
     .quote-table th { width: 28%; }
     @media (max-width: 520px) {
@@ -3220,6 +3240,10 @@
         <div class="side-panel" id="providerHomePanel" hidden>
           <h2>업체홈</h2>
           <div class="note">청소업체가 자주 확인하는 요청, 신청, 쪽지, 견적서, 지원금 뉴스를 모았습니다.</div>
+          <div class="business-heading business-summary">
+            <div><strong id="businessOverviewName">업체 정보</strong><p id="businessOverviewMeta" class="note"></p></div>
+            <button class="secondary" type="button" data-provider-home-view="businessInfo">업체 정보 수정</button>
+          </div>
           <div class="provider-home-grid" id="providerHomeSummary"></div>
           <div class="button-row">
             <button class="secondary" type="button" data-provider-home-view="public">새 현장요청</button>
@@ -3256,6 +3280,39 @@
           </section>
           <ul class="note-list" id="providerHomeList"></ul>
         </div>
+
+        <section class="side-panel" id="businessInfoPanel" aria-labelledby="businessInfoTitle" hidden>
+          <header class="business-heading">
+            <div><h2 id="businessInfoTitle">업체 정보</h2><p class="note">업체 정보와 새 견적서의 기본값을 관리합니다.</p></div>
+            <button class="secondary" type="button" id="backToProviderHome">업체홈으로</button>
+          </header>
+          <form class="business-form" id="businessInfoForm">
+            <h3>업체 기본 정보</h3>
+            <p class="note">업체명, 담당자, 연락처가 견적서 기본값으로 들어갑니다.</p>
+            <div class="business-fields">
+              <label>업체명 <input name="company_name" maxlength="120"></label>
+              <label>담당자 <input name="display_name" maxlength="80"></label>
+              <label>연락처 <input name="phone" type="tel" maxlength="60"></label>
+              <label>서비스 지역 <input name="service_area" maxlength="160" placeholder="예: 서울 강서구, 마포구"></label>
+            </div>
+            <div class="business-actions"><button type="submit">업체 정보 저장</button><p class="note" role="status" id="businessInfoStatus"></p></div>
+          </form>
+          <form class="business-form" id="quoteDefaultsForm" hidden>
+            <h3>견적서 기본 설정</h3>
+            <p class="note">같은 계정으로 로그인하면 PC와 휴대폰에서 사용할 수 있습니다.</p>
+            <fieldset class="business-fields" id="quoteDefaultsFields" disabled>
+              <label>기본 서식 <select name="template"><option value="classic">기본</option><option value="navy">네이비</option><option value="plain">흑백</option></select></label>
+              <label>기본 서체 <select name="font"><option value="sans">고딕</option><option value="serif">명조</option></select></label>
+              <label class="business-wide">견적서 하단 문구 <textarea name="footer" rows="3" maxlength="1200"></textarea></label>
+              <div class="business-asset"><label>견적서 로고 <input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label><img id="businessLogoPreview" alt="업체 로고" hidden><button class="chip" type="button" data-remove-business-image="logo" hidden>로고 제거</button></div>
+              <div class="business-asset"><label>견적서 직인 <input type="file" name="stamp" accept="image/png,image/jpeg,image/webp"></label><img id="businessStampPreview" alt="업체 직인" hidden><button class="chip" type="button" data-remove-business-image="stamp" hidden>직인 제거</button></div>
+              <p class="note business-wide">PNG, JPG, WebP 파일을 이미지당 300KB까지 등록할 수 있습니다.</p>
+              <button class="chip business-wide" id="importBusinessImages" type="button" hidden>이 브라우저의 기존 이미지 가져오기</button>
+              <div class="business-actions business-wide"><button type="submit">견적서 기본 설정 저장</button></div>
+            </fieldset>
+            <p class="note" role="status" id="quoteDefaultsStatus"></p>
+          </form>
+        </section>
 
         <div class="side-panel" id="notesPanel" hidden>
           <h2>내 메모</h2>
@@ -3455,6 +3512,7 @@
                   견적 내용
                   <textarea id="quoteMemoInput" data-quote-field="memo" rows="4"></textarea>
                 </label>
+                <label class="quote-wide">하단 문구 <textarea id="quoteFooterInput" data-quote-field="footer" rows="2"></textarea></label>
                 <label>견적서 서식
                   <select id="quoteTemplateInput" data-quote-field="template">
                     <option value="classic">기본</option><option value="navy">네이비</option><option value="plain">흑백</option>
@@ -3470,12 +3528,12 @@
                 견적서 로고
                 <input id="quoteLogoInput" type="file" accept="image/png,image/jpeg,image/webp">
               </label>
-              <div class="note">&#47196;&#44256;&#47484; &#50629;&#47196;&#46300;&#54616;&#51648; &#50506;&#51004;&#47732; &#44396;&#44544; &#54532;&#47196;&#54596; &#51060;&#48120;&#51648;&#47484; &#49324;&#50857;&#54633;&#45768;&#45796;. &#44428;&#51109; &#53356;&#44592;: 500KB &#51060;&#54616; PNG/JPG.</div>
+              <div class="note">이 견적서에만 적용됩니다. 기본 로고는 업체 정보에서 설정하세요.</div>
               <label class="quote-upload">
                 &#46020;&#51109; &#51060;&#48120;&#51648;
                 <input id="quoteStampInput" type="file" accept="image/png,image/jpeg,image/webp">
               </label>
-              <div class="note">도장 이미지는 이 브라우저에만 임시 저장됩니다. 권장 크기: 500KB 이하 PNG.</div>
+              <div class="note">이 견적서에만 적용됩니다. 기본 직인은 업체 정보에서 설정하세요.</div>
               <div class="quote-sheet" id="quoteSheet"></div>
             </div>
           </div>
@@ -3758,6 +3816,12 @@
       var quoteFields = Array.from(quoteEditFields.querySelectorAll("[data-quote-field]"));
       var quoteLogoInput = document.getElementById("quoteLogoInput");
       var quoteStampInput = document.getElementById("quoteStampInput");
+      var businessInfoPanel = document.getElementById("businessInfoPanel");
+      var businessInfoForm = document.getElementById("businessInfoForm");
+      var quoteDefaultsForm = document.getElementById("quoteDefaultsForm");
+      var quoteDefaultsFields = document.getElementById("quoteDefaultsFields");
+      var quoteDefaultsStatus = document.getElementById("quoteDefaultsStatus");
+      var defaultQuoteFooter = "본 견적은 입력값 기준의 예상 견적이며, 현장 상태와 작업 범위 확인 후 최종 금액이 달라질 수 있습니다.";
       var quoteSheet = document.getElementById("quoteSheet");
       var inquiryContext = document.getElementById("inquiryContext");
       var inquiryContextMeta = document.getElementById("inquiryContextMeta");
@@ -3861,6 +3925,9 @@
         supabaseClient: null,
         authSession: null,
         profile: null,
+        quoteDefaults: undefined,
+        quoteDefaultsLoad: null,
+        quoteImages: {},
         profileStats: null,
         isAdmin: false,
         hasPartnerInbox: false,
@@ -3926,6 +3993,46 @@
       });
       quoteLogoInput.addEventListener("change", handleQuoteLogoUpload);
       quoteStampInput.addEventListener("change", handleQuoteStampUpload);
+      document.getElementById("backToProviderHome").addEventListener("click", function () { selectSideView("providerHome"); });
+      businessInfoForm.addEventListener("submit", saveBusinessInfo);
+      quoteDefaultsForm.addEventListener("submit", saveQuoteDefaults);
+      document.getElementById("importBusinessImages").addEventListener("click", function () {
+        var logo = localStorage.getItem("estimateNoteQuoteLogo");
+        var stamp = localStorage.getItem("estimateNoteQuoteStamp");
+        if (logo) {
+          quoteDefaultsForm.elements.namedItem("logo").value = "";
+          showBusinessImage("logo", logo);
+        }
+        if (stamp) {
+          quoteDefaultsForm.elements.namedItem("stamp").value = "";
+          showBusinessImage("stamp", stamp);
+        }
+        quoteDefaultsStatus.textContent = "가져온 이미지를 확인한 뒤 기본 설정을 저장하세요.";
+      });
+      quoteDefaultsForm.addEventListener("click", function (event) {
+        var key = event.target.dataset.removeBusinessImage;
+        if (key) {
+          quoteDefaultsForm.elements.namedItem(key).value = "";
+          showBusinessImage(key, "");
+        }
+      });
+      ["logo", "stamp"].forEach(function (key) {
+        var input = quoteDefaultsForm.elements.namedItem(key);
+        input.addEventListener("change", async function () {
+          var file = input.files[0];
+          if (!file) return;
+          var userId = currentAccountId();
+          try {
+            var value = await readQuoteImage(file, 300);
+            if (userId === currentAccountId() && input.files[0] === file) showBusinessImage(key, value);
+          } catch (error) {
+            if (userId === currentAccountId() && input.files[0] === file) {
+              input.value = "";
+              quoteDefaultsStatus.textContent = error.message;
+            }
+          }
+        });
+      });
       estimateTypeInput.addEventListener("change", function () {
         updateEstimateForm();
         renderEstimate();
@@ -5604,6 +5711,7 @@
           state.authSession = session;
           if (previousUserId !== (session && session.user.id)) {
             resetQuoteDraft();
+            resetBusinessSettings();
             state.profile = null;
             state.profileStats = null;
             state.isAdmin = false;
@@ -5692,6 +5800,7 @@
         if (state.supabaseClient) await state.supabaseClient.auth.signOut();
         resetQuoteDraft();
         state.authSession = null;
+        resetBusinessSettings();
         state.profile = null;
         state.profileStats = null;
         state.isAdmin = false;
@@ -5822,7 +5931,7 @@
         var profile = state.profile || {};
         var canShow = !!state.isAdmin || profile.member_role === "provider";
         providerHomeMenu.hidden = !canShow;
-        if (!canShow && providerHomePanel && !providerHomePanel.hidden) selectSideView("notes");
+        if (!canShow && (!providerHomePanel.hidden || !businessInfoPanel.hidden)) selectSideView("notes");
       }
 
       function canSeeProviderTerms() {
@@ -5867,7 +5976,7 @@
         hideIntroSteps();
         hideHomeNews();
         if ((view === "adminProviders" || view === "adminOps" || view === "adminInquiries") && !state.isAdmin) view = "notes";
-        if (view === "providerHome" && providerHomeMenu && providerHomeMenu.hidden) view = "notes";
+        if ((view === "providerHome" || view === "businessInfo") && providerHomeMenu.hidden) view = "notes";
         workspaceEl.classList.add("side-open");
         sideTabButtons.forEach(function (button) {
           button.classList.toggle("active", button.getAttribute("data-side-view") === view);
@@ -5875,6 +5984,7 @@
 
         var isNotes = view === "notes";
         var isProviderHome = view === "providerHome";
+        var isBusinessInfo = view === "businessInfo";
         var isEstimate = view === "estimate";
         var isBoard = view === "board";
         var isNews = view === "news";
@@ -5886,18 +5996,21 @@
         updateWorkspaceLayout();
         notesPanel.hidden = !isNotes;
         providerHomePanel.hidden = !isProviderHome;
+        businessInfoPanel.hidden = !isBusinessInfo;
         estimatePanel.hidden = !isEstimate;
         boardPanel.hidden = !isBoard;
         newsPanel.hidden = !isNews;
         adminOpsPanel.hidden = !isAdminOps;
         adminInquiriesPanel.hidden = !isAdminInquiries;
         adminProvidersPanel.hidden = !isAdminProviders;
-        requestsPanel.hidden = isNotes || isProviderHome || isEstimate || isBoard || isNews || isAdminOps || isAdminInquiries || isAdminProviders;
-        fieldCreateBlock.hidden = isNotes || isProviderHome || isBoard || isNews || isAdminOps || isAdminInquiries || isAdminProviders || view === "public" || view === "mine" || view === "applied";
+        requestsPanel.hidden = isNotes || isProviderHome || isBusinessInfo || isEstimate || isBoard || isNews || isAdminOps || isAdminInquiries || isAdminProviders;
+        fieldCreateBlock.hidden = isNotes || isProviderHome || isBusinessInfo || isBoard || isNews || isAdminOps || isAdminInquiries || isAdminProviders || view === "public" || view === "mine" || view === "applied";
 
         if (isProviderHome) {
           renderProviderHome();
           loadPartnerInbox();
+        } else if (isBusinessInfo) {
+          openBusinessSettings();
         } else if (isEstimate) {
           syncEstimateArea(state.currentResult);
           renderEstimate();
@@ -6011,8 +6124,9 @@
           amount: estimate.ok ? formatWonRange(estimate.low, estimate.high) : "",
           tax: "부가세 별도",
           memo: estimate.ok ? estimate.lines.join("\n") : "",
-          template: "classic",
-          font: "sans"
+          footer: state.quoteDefaults ? state.quoteDefaults.footer : defaultQuoteFooter,
+          template: (state.quoteDefaults && state.quoteDefaults.template) || "classic",
+          font: (state.quoteDefaults && state.quoteDefaults.font) || "sans"
         };
         var draft = {};
         quoteFields.forEach(function (field) {
@@ -6024,6 +6138,9 @@
       }
 
       function resetQuoteDraft() {
+        state.quoteImages = {};
+        quoteLogoInput.value = "";
+        quoteStampInput.value = "";
         quoteFields.forEach(function (field) { delete field.dataset.edited; });
         quotePreview.hidden = true;
         printQuoteBtn.hidden = true;
@@ -6032,7 +6149,7 @@
 
       function quoteHtml(draft) {
         var logo = quoteLogoSrc();
-        var stamp = localStorage.getItem("estimateNoteQuoteStamp") || "";
+        var stamp = quoteImage("stamp");
         var amountText = draft.amount && draft.tax ? draft.amount + " (" + draft.tax + ")" : draft.amount || "-";
         var details = [
           ["견적일", draft.date ? draft.date.split("-").map(Number).join(". ") + "." : ""],
@@ -6051,7 +6168,7 @@
           '</tbody></table>',
           draft.memo ? '<div class="quote-section"><strong>견적 내용</strong><div>' + esc(draft.memo).replace(/\n/g, "<br>") + '</div></div>' : "",
           '<div class="quote-total"><span>견적 금액</span><span>' + esc(amountText) + '</span></div>',
-          '<div class="note">본 견적은 입력값 기준의 예상 견적이며, 현장 상태와 작업 범위 확인 후 최종 금액이 달라질 수 있습니다.</div>',
+          draft.footer ? '<div class="note quote-footer">' + esc(draft.footer) + '</div>' : "",
           '<div class="quote-stamp-row"><div><strong>' + esc(draft.company) + '</strong><div>' + esc(draft.manager || draft.phone) + '</div></div><div class="quote-stamp">' + (stamp ? '<img src="' + escAttr(stamp) + '" alt="업체 도장">' : '<span>도장</span>') + '</div></div>'
         ].join("");
       }
@@ -6093,7 +6210,7 @@
           '.print-help{max-width:194mm;margin:0 auto 12px;padding:10px 12px;border:1px solid #b8e6f8;border-radius:10px;background:#eefaff;color:#0b4f77;font-size:10pt;font-weight:800}' +
           '@media screen{body{padding:14px;background:#eef8fc}.quote-sheet{padding:16px;border-radius:10px;box-shadow:0 12px 30px rgba(8,120,184,.14)}}' +
           '@media print{body{padding:0!important;background:#fff!important}.print-help{display:none!important}.quote-sheet{padding:0!important;border-radius:0!important;box-shadow:none!important}}' +
-          '.quote-table td{white-space:pre-wrap;overflow-wrap:anywhere}' +
+          '.quote-table td,.quote-footer{white-space:pre-wrap;overflow-wrap:anywhere}' +
           document.getElementById("quoteAppearanceStyles").textContent +
           '</style></head><body><div class="print-help">PDF 저장 전에 인쇄 설정에서 머리글과 바닥글을 꺼주세요. 견적서 내용만 PDF에 담깁니다.</div>' + markup +
           '<script>(function(){function waitImages(){var images=Array.prototype.slice.call(document.images||[]);return Promise.all(images.map(function(img){if(img.complete)return Promise.resolve();return new Promise(function(resolve){img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});});}));}function waitFonts(){if(document.fonts&&document.fonts.ready)return document.fonts.ready.catch(function(){});return Promise.resolve();}function printReady(){Promise.resolve().then(waitFonts).then(waitImages).then(function(){setTimeout(function(){window.focus();window.print();},250);});}window.addEventListener("load",printReady);})();<\/script>' +
@@ -6101,7 +6218,7 @@
       }
 
       function quoteLogoSrc() {
-        var uploaded = localStorage.getItem("estimateNoteQuoteLogo") || "";
+        var uploaded = quoteImage("logo");
         if (uploaded) return uploaded;
         var profile = state.profile || {};
         if (profile.avatar_url) return profile.avatar_url;
@@ -6110,46 +6227,45 @@
         return metadata.avatar_url || metadata.picture || "/icons/estimate-note.svg";
       }
 
+      function quoteImage(key) {
+        return state.quoteImages[key] || (state.quoteDefaults && state.quoteDefaults[key]) || "";
+      }
+
       function handleQuoteLogoUpload() {
-        var file = quoteLogoInput.files && quoteLogoInput.files[0];
-        if (!file) return;
-        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
-          estimateResult.innerHTML = '<div class="note">PNG, JPG, WebP 이미지만 사용할 수 있습니다.</div>';
-          quoteLogoInput.value = "";
-          return;
-        }
-        if (file.size > 500 * 1024) {
-          estimateResult.innerHTML = '<div class="note">견적서 로고 이미지는 500KB 이하로 올려주세요.</div>';
-          quoteLogoInput.value = "";
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function () {
-          localStorage.setItem("estimateNoteQuoteLogo", String(reader.result || ""));
-          renderQuotePreview();
-        };
-        reader.readAsDataURL(file);
+        setQuoteImage(quoteLogoInput, "logo");
       }
 
       function handleQuoteStampUpload() {
-        var file = quoteStampInput.files && quoteStampInput.files[0];
+        setQuoteImage(quoteStampInput, "stamp");
+      }
+
+      async function setQuoteImage(input, key) {
+        var file = input.files[0];
+        var draft = state.quoteImages;
         if (!file) return;
-        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
-          estimateResult.innerHTML = '<div class="note">PNG, JPG, WebP 이미지만 사용할 수 있습니다.</div>';
-          quoteStampInput.value = "";
-          return;
-        }
-        if (file.size > 500 * 1024) {
-          estimateResult.innerHTML = '<div class="note">도장 이미지는 500KB 이하로 올려주세요.</div>';
-          quoteStampInput.value = "";
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function () {
-          localStorage.setItem("estimateNoteQuoteStamp", String(reader.result || ""));
+        try {
+          var value = await readQuoteImage(file, 500);
+          if (draft !== state.quoteImages || input.files[0] !== file) return;
+          draft[key] = value;
           renderQuotePreview();
-        };
-        reader.readAsDataURL(file);
+        } catch (error) {
+          if (draft !== state.quoteImages || input.files[0] !== file) return;
+          input.value = "";
+          estimateResult.textContent = error.message;
+        }
+      }
+
+      function readQuoteImage(file, maxKB) {
+        return new Promise(function (resolve, reject) {
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > maxKB * 1024) {
+            reject(new Error(maxKB + "KB 이하 PNG, JPG, WebP 이미지를 선택해주세요."));
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function () { resolve(String(reader.result || "")); };
+          reader.onerror = function () { reject(new Error("이미지를 읽지 못했습니다.")); };
+          reader.readAsDataURL(file);
+        });
       }
 
       function updateEstimateForm() {
@@ -6434,6 +6550,7 @@
           if (document.getElementById("partnerInbox").hidden) loadPartnerInbox();
           updateFieldRewardVisibility();
           updateQuoteControls();
+          if (canCreateQuoteDocument()) loadQuoteDefaults().catch(function () {});
           fillProfileForm();
           profileForm.hidden = true;
           renderAccountProfile();
@@ -6475,6 +6592,7 @@
           if (document.getElementById("partnerInbox").hidden) loadPartnerInbox();
           updateFieldRewardVisibility();
           updateQuoteControls();
+          if (canCreateQuoteDocument()) loadQuoteDefaults().catch(function () {});
           fillProfileForm();
           profileForm.hidden = true;
           renderAccountProfile();
@@ -6495,6 +6613,138 @@
         profileServiceAreaInput.value = profile.service_area || "";
         profileBioInput.value = profile.bio || "";
         updateProfilePlaceholders();
+      }
+
+      function currentAccountId() {
+        return state.authSession && state.authSession.user.id;
+      }
+
+      function resetBusinessSettings() {
+        state.quoteDefaults = undefined;
+        state.quoteDefaultsLoad = null;
+        businessInfoForm.reset();
+        quoteDefaultsForm.reset();
+        showBusinessImage("logo", "");
+        showBusinessImage("stamp", "");
+        document.getElementById("businessInfoStatus").textContent = "";
+        quoteDefaultsStatus.textContent = "";
+      }
+
+      function loadQuoteDefaults() {
+        if (state.quoteDefaults !== undefined) return Promise.resolve(state.quoteDefaults);
+        if (state.quoteDefaultsLoad) return state.quoteDefaultsLoad;
+        var userId = currentAccountId();
+        var task = requestBusinessSettings("quote-defaults").then(function (data) {
+          if (userId === currentAccountId() && canCreateQuoteDocument()) {
+            state.quoteDefaults = data.settings;
+            if (!quotePreview.hidden) renderQuotePreview();
+          }
+          return data.settings;
+        }).finally(function () {
+          if (state.quoteDefaultsLoad === task) state.quoteDefaultsLoad = null;
+        });
+        state.quoteDefaultsLoad = task;
+        return task;
+      }
+
+      async function requestBusinessSettings(section, payload) {
+        var options = { headers: authHeaders(), cache: "no-store" };
+        if (payload !== undefined) {
+          options.method = "POST";
+          options.headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(payload);
+        }
+        var response = await fetch("/api/profile?section=" + section, options);
+        var data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.message || "업체 설정에 연결하지 못했습니다.");
+        return data;
+      }
+
+      async function openBusinessSettings() {
+        var userId = currentAccountId();
+        ["company_name", "display_name", "phone", "service_area"].forEach(function (key) {
+          businessInfoForm.elements.namedItem(key).value = (state.profile && state.profile[key]) || "";
+        });
+        quoteDefaultsForm.hidden = !canCreateQuoteDocument();
+        if (quoteDefaultsForm.hidden) return;
+        quoteDefaultsFields.disabled = true;
+        quoteDefaultsStatus.textContent = "기본 설정을 불러오는 중입니다.";
+        try {
+          var saved = await loadQuoteDefaults();
+          if (userId !== currentAccountId() || businessInfoPanel.hidden) return;
+          quoteDefaultsForm.reset();
+          quoteDefaultsForm.elements.namedItem("footer").value = saved ? saved.footer : defaultQuoteFooter;
+          quoteDefaultsForm.elements.namedItem("font").value = saved ? saved.font : "sans";
+          quoteDefaultsForm.elements.namedItem("template").value = saved ? saved.template : "classic";
+          showBusinessImage("logo", saved ? saved.logo : "");
+          showBusinessImage("stamp", saved ? saved.stamp : "");
+          document.getElementById("importBusinessImages").hidden =
+            !localStorage.getItem("estimateNoteQuoteLogo") && !localStorage.getItem("estimateNoteQuoteStamp");
+          quoteDefaultsStatus.textContent = "";
+          quoteDefaultsFields.disabled = false;
+        } catch (error) {
+          if (userId === currentAccountId()) quoteDefaultsStatus.textContent = error.message;
+        }
+      }
+
+      function showBusinessImage(key, value) {
+        var image = document.getElementById(key === "logo" ? "businessLogoPreview" : "businessStampPreview");
+        var remove = quoteDefaultsForm.querySelector('[data-remove-business-image="' + key + '"]');
+        if (value) image.src = value;
+        else image.removeAttribute("src");
+        image.hidden = remove.hidden = !value;
+      }
+
+      async function saveBusinessInfo(event) {
+        event.preventDefault();
+        var userId = currentAccountId();
+        var button = businessInfoForm.querySelector('button[type="submit"]');
+        var status = document.getElementById("businessInfoStatus");
+        button.disabled = true;
+        status.textContent = "저장 중입니다.";
+        try {
+          var data = await requestBusinessSettings("business-info", Object.fromEntries(new FormData(businessInfoForm)));
+          if (userId !== currentAccountId()) return;
+          state.profile = data.profile;
+          fillProfileForm();
+          renderAccountProfile();
+          if (!quotePreview.hidden) renderQuotePreview();
+          status.textContent = "업체 정보를 저장했습니다.";
+        } catch (error) {
+          if (userId === currentAccountId()) status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function saveQuoteDefaults(event) {
+        event.preventDefault();
+        var userId = currentAccountId();
+        var values = new FormData(quoteDefaultsForm);
+        quoteDefaultsFields.disabled = true;
+        quoteDefaultsStatus.textContent = "저장 중입니다.";
+        try {
+          var logo = values.get("logo"), stamp = values.get("stamp");
+          var payload = {
+            footer: values.get("footer"), template: values.get("template"), font: values.get("font"),
+            logo: logo && logo.size ? await readQuoteImage(logo, 300) : document.getElementById("businessLogoPreview").getAttribute("src") || "",
+            stamp: stamp && stamp.size ? await readQuoteImage(stamp, 300) : document.getElementById("businessStampPreview").getAttribute("src") || ""
+          };
+          if (userId !== currentAccountId()) return;
+          var data = await requestBusinessSettings("quote-defaults", payload);
+          if (userId !== currentAccountId()) return;
+          state.quoteDefaults = data.settings;
+          quoteDefaultsForm.elements.namedItem("logo").value = "";
+          quoteDefaultsForm.elements.namedItem("stamp").value = "";
+          showBusinessImage("logo", data.settings.logo);
+          showBusinessImage("stamp", data.settings.stamp);
+          if (!quotePreview.hidden) renderQuotePreview();
+          quoteDefaultsStatus.textContent = "견적서 기본 설정을 저장했습니다.";
+        } catch (error) {
+          if (userId === currentAccountId()) quoteDefaultsStatus.textContent = error.message;
+        } finally {
+          if (userId === currentAccountId()) quoteDefaultsFields.disabled = false;
+        }
       }
 
       function updateProfilePlaceholders() {
@@ -7617,6 +7867,9 @@
         var stats = state.profileStats || {};
         var status = providerStatusLabel(profile.provider_status);
         var penalty = Number(profile.provider_penalty_count || 0);
+        document.getElementById("businessOverviewName").textContent = profile.company_name || "업체명 미등록";
+        document.getElementById("businessOverviewMeta").textContent =
+          [status, profile.service_area || "서비스 지역 미등록", "패널티 " + penalty + "회"].join(" · ");
         var cards = [
           ["누적 신청", stats.application_count],
           ["승인", stats.approved_count],
@@ -7628,7 +7881,6 @@
           return '<button class="provider-home-card" type="button" data-provider-home-view="applied"><span>' + esc(item[0]) + '</span><strong>' + esc(String(Number(item[1] || 0))) + '</strong></button>';
         }).join("");
         providerHomeList.innerHTML = [
-          '<li class="note-card"><strong>' + esc(profile.company_name || profile.display_name || "업체 프로필") + '</strong><span>' + esc(["승인 상태 " + status, "패널티 " + penalty + "회", profile.service_area || ""].filter(Boolean).join(" | ")) + '</span></li>',
           '<li class="note-card"><strong>오늘 확인할 일</strong><span>새 현장요청을 확인하고, 승인된 요청은 방문/견적 보고를 남겨주세요.</span></li>',
           '<li class="note-card"><strong>지원금 뉴스</strong><span>청소뉴스의 지원금 필터에서 소상공인 정책자금과 정부지원 소식을 바로 확인할 수 있습니다.</span></li>'
         ].join("");
