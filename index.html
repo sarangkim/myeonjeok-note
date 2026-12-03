@@ -3089,6 +3089,11 @@
     .business-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
     .business-summary { margin-bottom:14px; }
     .quote-footer { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .quote-line-editor { grid-column:1 / -1; display:grid; gap:10px; min-width:0; margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; }
+    .quote-line-editor legend { padding-inline:5px; font-weight:800; }
+    .quote-line-list { display:grid; gap:8px; }
+    .quote-line-entry { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 105px), 1fr)); gap:8px; padding:10px; background:#f4f7fb; border-radius:8px; }
+    .quote-line-entry button { align-self:end; }
     @media (max-width:640px) {
       .business-fields { grid-template-columns:minmax(0, 1fr); }
       .business-actions { position:sticky; bottom:0; z-index:1; padding-block:8px; background:#fff; }
@@ -3111,6 +3116,39 @@
     .quote-sheet[data-template="plain"] .quote-head { border-color: #333; }
     .quote-sheet[data-template="plain"] .quote-table th { background: #f3f3f3; color: #222; }
     .quote-sheet[data-template="plain"] .quote-total { border: 1px solid #333; border-radius: 0; }
+    .quote-sheet .quote-items { width:100%; min-width:0; table-layout:fixed; border-collapse:collapse; font-size:.9em; }
+    .quote-items th, .quote-items td { padding:.55em .6em; text-align:left; vertical-align:top; overflow-wrap:anywhere; border-bottom:1px solid #dce8e3; }
+    .quote-items th:first-child { width:34%; }
+    .quote-items th:last-child, .quote-items td:last-child { text-align:right; }
+    .quote-items thead { background:var(--quote-dark, #203b64); color:#fff; }
+    .quote-items tr:nth-child(even) { background:var(--quote-tint, #f2f6fc); }
+    .quote-items tr, .quote-facts > div { break-inside:avoid; }
+    .quote-designer { --quote-ink:#15392d; --quote-accent:#137456; --quote-dark:#142e27; --quote-tint:#edf5f0; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; color:var(--quote-ink); min-width:0; }
+    .quote-designer h4, .quote-designer p { margin:0; }
+    .quote-designer h4 { margin-bottom:8px; }
+    .quote-design-head { display:grid; gap:12px; border-radius:10px; padding:clamp(14px, 4vw, 26px); background:var(--quote-tint); }
+    .quote-design-id { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:.9em; }
+    .quote-design-brand { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
+    .quote-design-brand .quote-logo { width:38px; height:38px; border-radius:7px; box-shadow:none; }
+    .quote-design-head h3 { overflow-wrap:anywhere; }
+    .quote-facts { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 108px), 1fr)); gap:10px; padding:13px; margin:0; border-radius:8px; background:var(--quote-tint); }
+    .quote-facts dt { color:var(--quote-accent); font-weight:750; font-size:.8em; }
+    .quote-facts dd { margin:4px 0 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+    .quote-designer .quote-total { background:var(--quote-tint); color:var(--quote-ink); border:0; border-radius:8px; flex-wrap:wrap; overflow-wrap:anywhere; }
+    .quote-designer .quote-total span:last-child { color:var(--quote-accent); }
+    .quote-design-copy { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; }
+    .quote-sheet[data-template="premium-proposal"] .quote-designer { --quote-ink:#183a56; --quote-accent:#185d79; --quote-dark:#183a56; --quote-tint:#eef4f8; }
+    .quote-sheet[data-template="premium-proposal"] .quote-design-head { color:#fff; background:#193f5e; border-radius:5px; padding-block:clamp(22px, 6vw, 43px); }
+    .quote-sheet[data-template="premium-proposal"] .quote-design-head h3 { border-top:3px solid #54c4a0; padding-top:11px; }
+    .quote-scope-list { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+    .quote-scope-list li { padding:5px 0 5px 10px; border-left:3px solid #17846a; overflow-wrap:anywhere; }
+    .quote-sheet[data-template="itemized-spec"] .quote-design-head { background:#f0f4f5; }
+    .quote-sheet[data-template="itemized-spec"] .quote-design-head h3 { border-left:4px solid #17846a; padding-left:10px; }
+    .quote-sheet[data-template="itemized-spec"] .quote-facts { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    @media print {
+      .quote-design-head { break-inside:avoid; }
+      .quote-items thead { display:table-header-group; }
+    }
     @media print { .quote-sheet { print-color-adjust: exact; } }
   </style>
 </head>
@@ -3301,7 +3339,7 @@
             <h3>견적서 기본 설정</h3>
             <p class="note">같은 계정으로 로그인하면 PC와 휴대폰에서 사용할 수 있습니다.</p>
             <fieldset class="business-fields" id="quoteDefaultsFields" disabled>
-              <label>기본 서식 <select name="template"><option value="classic">기본</option><option value="navy">네이비</option><option value="plain">흑백</option></select></label>
+              <label>기본 서식 <select name="template"><option value="classic">기본</option><option value="navy">네이비</option><option value="plain">흑백</option><option value="minimal-green">미니멀 그린</option><option value="premium-proposal">프리미엄 네이비 제안서</option><option value="itemized-spec">실무 상세형 명세서</option></select></label>
               <label>기본 서체 <select name="font"><option value="sans">고딕</option><option value="serif">명조</option></select></label>
               <label class="business-wide">견적서 하단 문구 <textarea name="footer" rows="3" maxlength="1200"></textarea></label>
               <div class="business-asset"><label>견적서 로고 <input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label><img id="businessLogoPreview" alt="업체 로고" hidden><button class="chip" type="button" data-remove-business-image="logo" hidden>로고 제거</button></div>
@@ -3494,6 +3532,7 @@
                 </label>
                 <label>견적일 <input type="date" id="quoteDateInput" data-quote-field="date"></label>
                 <label>견적 업체 <input type="text" id="quoteCompanyInput" data-quote-field="company"></label>
+                <label>수신·고객사 <input type="text" data-quote-field="recipient" maxlength="120"></label>
                 <label>담당자 <input type="text" id="quoteManagerInput" data-quote-field="manager"></label>
                 <label>연락처 <input type="tel" id="quotePhoneInput" data-quote-field="phone"></label>
                 <label>현장 주소 <input type="text" id="quoteAddressInput" data-quote-field="address"></label>
@@ -3513,9 +3552,16 @@
                   <textarea id="quoteMemoInput" data-quote-field="memo" rows="4"></textarea>
                 </label>
                 <label class="quote-wide">하단 문구 <textarea id="quoteFooterInput" data-quote-field="footer" rows="2"></textarea></label>
+                <fieldset class="quote-line-editor">
+                  <legend>세부 견적 항목</legend>
+                  <p class="note">품목별 금액이 필요하면 항목을 추가하세요. 견적 금액은 위 입력란에서 수정할 수 있습니다.</p>
+                  <div id="quoteLineItems" class="quote-line-list"></div>
+                  <div><button class="chip" type="button" id="addQuoteLine">항목 추가</button></div>
+                </fieldset>
                 <label>견적서 서식
                   <select id="quoteTemplateInput" data-quote-field="template">
                     <option value="classic">기본</option><option value="navy">네이비</option><option value="plain">흑백</option>
+                    <option value="minimal-green">미니멀 그린</option><option value="premium-proposal">프리미엄 네이비 제안서</option><option value="itemized-spec">실무 상세형 명세서</option>
                   </select>
                 </label>
                 <label>서체
@@ -3814,6 +3860,8 @@
       var quotePreview = document.getElementById("quotePreview");
       var quoteEditFields = document.getElementById("quoteEditFields");
       var quoteFields = Array.from(quoteEditFields.querySelectorAll("[data-quote-field]"));
+      var quoteLineItems = document.getElementById("quoteLineItems");
+      var quoteLineLabels = ["항목", "수량·기준", "주기", "단가", "금액"];
       var quoteLogoInput = document.getElementById("quoteLogoInput");
       var quoteStampInput = document.getElementById("quoteStampInput");
       var businessInfoPanel = document.getElementById("businessInfoPanel");
@@ -3987,9 +4035,17 @@
       makeQuoteBtn.addEventListener("click", function () { renderQuotePreview(true); });
       printQuoteBtn.addEventListener("click", printQuote);
       quoteEditFields.addEventListener("input", function (event) {
-        if (!event.target.dataset.quoteField) return;
-        event.target.dataset.edited = "true";
+        if (event.target.dataset.quoteField) event.target.dataset.edited = "true";
+        else if (!event.target.hasAttribute("data-quote-line-value")) return;
         if (!quotePreview.hidden) renderQuotePreview();
+      });
+      document.getElementById("addQuoteLine").addEventListener("click", addQuoteLine);
+      quoteLineItems.addEventListener("click", function (event) {
+        var remove = event.target.closest("[data-remove-quote-line]");
+        if (!remove) return;
+        remove.closest(".quote-line-entry").remove();
+        document.getElementById("addQuoteLine").focus();
+        renderQuotePreview();
       });
       quoteLogoInput.addEventListener("change", handleQuoteLogoUpload);
       quoteStampInput.addEventListener("change", handleQuoteStampUpload);
@@ -6111,10 +6167,17 @@
         var floor = result.input && result.input.floor ? result.input.floor : (floorSelect.value || "");
         var ho = result.input && result.input.ho ? result.input.ho : (hoInput.value.trim() || "");
         var area = estimateAreaInput.value || estimateAreaFromResult(result) || "";
+        var defaultTemplate = (state.quoteDefaults && state.quoteDefaults.template) || "classic";
+        var templateField = document.getElementById("quoteTemplateInput");
+        var selectedTemplate = templateField.dataset.edited ? templateField.value : defaultTemplate;
         var defaults = {
-          title: "청소 견적서",
+          title: ({
+            "premium-proposal": "청소 서비스 제안서",
+            "itemized-spec": "청소 용역 견적 명세서"
+          })[selectedTemplate] || "청소 견적서",
           date: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", dateStyle: "short" }).format(new Date()),
           company: profile.company_name || "",
+          recipient: "",
           manager: profile.display_name || "",
           phone: profile.phone || "",
           address: [address, floor ? formatFloorLabel(floor) : "", ho ? ho.replace(/호$/, "") + "호" : ""].filter(Boolean).join(" / "),
@@ -6125,7 +6188,7 @@
           tax: "부가세 별도",
           memo: estimate.ok ? estimate.lines.join("\n") : "",
           footer: state.quoteDefaults ? state.quoteDefaults.footer : defaultQuoteFooter,
-          template: (state.quoteDefaults && state.quoteDefaults.template) || "classic",
+          template: defaultTemplate,
           font: (state.quoteDefaults && state.quoteDefaults.font) || "sans"
         };
         var draft = {};
@@ -6134,7 +6197,20 @@
           if (!field.dataset.edited && field.value !== defaults[key]) field.value = defaults[key];
           draft[key] = field.value.trim();
         });
+        draft.items = Array.from(quoteLineItems.children, function (row) {
+          return Array.from(row.querySelectorAll("[data-quote-line-value]"), function (input) { return input.value.trim(); });
+        }).filter(function (row) { return row.some(Boolean); });
         return draft;
+      }
+
+      function addQuoteLine() {
+        var row = document.createElement("div");
+        row.className = "quote-line-entry";
+        row.innerHTML = quoteLineLabels.map(function (label) {
+          return '<label>' + esc(label) + '<input type="text" data-quote-line-value maxlength="160"></label>';
+        }).join("") + '<button class="chip" type="button" data-remove-quote-line>항목 삭제</button>';
+        quoteLineItems.appendChild(row);
+        row.querySelector("input").focus();
       }
 
       function resetQuoteDraft() {
@@ -6145,6 +6221,7 @@
         quotePreview.hidden = true;
         printQuoteBtn.hidden = true;
         quoteSheet.replaceChildren();
+        quoteLineItems.replaceChildren();
       }
 
       function quoteHtml(draft) {
@@ -6161,15 +6238,59 @@
           ["면적", draft.area],
           ["추가사항", draft.extra]
         ];
+        if (draft.recipient) details.splice(1, 0, ["수신·고객사", draft.recipient]);
+        var total = '<div class="quote-total"><span>견적 금액</span><span>' + esc(amountText) + '</span></div>';
+        var signature = '<div class="quote-stamp-row"><div><strong>' + esc(draft.company) + '</strong><div>' + esc(draft.manager || draft.phone) + '</div></div><div class="quote-stamp">' + (stamp ? '<img src="' + escAttr(stamp) + '" alt="업체 도장">' : '<span>도장</span>') + '</div></div>';
+        var items = quoteItemsHtml(draft.items);
+        if (["minimal-green", "premium-proposal", "itemized-spec"].includes(draft.template)) {
+          return quoteDesignerHtml(draft, details, logo, items, total, signature);
+        }
         return [
           '<div class="quote-head"><img class="quote-logo" src="' + escAttr(logo) + '" alt=""><div><h3>' + esc(draft.title) + '</h3></div></div>',
           '<table class="quote-table"><tbody>',
           details.map(function (row) { return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1] || "-") + '</td></tr>'; }).join(""),
           '</tbody></table>',
           draft.memo ? '<div class="quote-section"><strong>견적 내용</strong><div>' + esc(draft.memo).replace(/\n/g, "<br>") + '</div></div>' : "",
-          '<div class="quote-total"><span>견적 금액</span><span>' + esc(amountText) + '</span></div>',
+          items,
+          total,
           draft.footer ? '<div class="note quote-footer">' + esc(draft.footer) + '</div>' : "",
-          '<div class="quote-stamp-row"><div><strong>' + esc(draft.company) + '</strong><div>' + esc(draft.manager || draft.phone) + '</div></div><div class="quote-stamp">' + (stamp ? '<img src="' + escAttr(stamp) + '" alt="업체 도장">' : '<span>도장</span>') + '</div></div>'
+          signature
+        ].join("");
+      }
+
+      function quoteItemsHtml(items) {
+        if (!items.length) return "";
+        return '<section><h4>세부 견적 항목</h4><table class="quote-items"><thead><tr>' +
+          quoteLineLabels.map(function (label) { return '<th scope="col">' + esc(label) + '</th>'; }).join("") +
+          '</tr></thead><tbody>' + items.map(function (row) {
+            return '<tr>' + row.map(function (value) { return '<td>' + esc(value || "-") + '</td>'; }).join("") + '</tr>';
+          }).join("") + '</tbody></table></section>';
+      }
+
+      function quoteDesignerHtml(draft, details, logo, items, total, signature) {
+        var proposal = draft.template === "premium-proposal";
+        var detailed = draft.template === "itemized-spec";
+        var date = details[0][1];
+        var facts = details.slice(1).filter(function (row) { return row[1] && row[0] !== "추가사항"; });
+        var memo = draft.memo
+          ? (proposal ? '<ul class="quote-scope-list">' + draft.memo.split(/\r?\n/).filter(Boolean).map(function (line) {
+            return '<li>' + esc(line) + '</li>';
+          }).join("") + '</ul>' : '<p class="quote-design-copy">' + esc(draft.memo) + '</p>')
+          : "";
+        return [
+          '<div class="quote-designer">',
+          '<header class="quote-design-head"><div class="quote-design-id"><div class="quote-design-brand"><img class="quote-logo" src="' + escAttr(logo) + '" alt=""><strong>' + esc(draft.company) + '</strong></div>',
+          date ? '<span>견적일 ' + esc(date) + '</span>' : '',
+          '</div><h3>' + esc(draft.title) + '</h3></header>',
+          facts.length ? '<section><h4>' + (proposal ? '프로젝트 개요' : '견적 정보') + '</h4><dl class="quote-facts">' + facts.map(function (row) {
+            return '<div><dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd></div>';
+          }).join("") + '</dl></section>' : '',
+          detailed ? items + total : '',
+          memo ? '<section><h4>' + (proposal ? '작업 범위' : detailed ? '포함 작업' : '서비스 제안 내용') + '</h4>' + memo + '</section>' : '',
+          detailed ? '' : items + total,
+          draft.extra ? '<section><h4>추가사항</h4><p class="quote-design-copy">' + esc(draft.extra) + '</p></section>' : '',
+          draft.footer ? '<section><h4>' + (proposal ? '운영 안내' : '견적 조건') + '</h4><p class="note quote-footer">' + esc(draft.footer) + '</p></section>' : '',
+          signature, '</div>'
         ].join("");
       }
 
@@ -6224,7 +6345,7 @@
         if (profile.avatar_url) return profile.avatar_url;
         var user = state.authSession && state.authSession.user ? state.authSession.user : {};
         var metadata = user.user_metadata || {};
-        return metadata.avatar_url || metadata.picture || "/icons/estimate-note.svg";
+        return metadata.avatar_url || metadata.picture || new URL("/icons/estimate-note.svg", window.location.origin).href;
       }
 
       function quoteImage(key) {
